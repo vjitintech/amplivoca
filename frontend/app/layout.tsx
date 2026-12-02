@@ -6,8 +6,8 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
-  title: "Growthly — From brand awareness to customer intelligence",
-  description: "One trusted marketplace to find creators, run field campaigns, test products and learn from real customers.",
+  title: "Amplivoca — Amplify your brand. Hear the truth.",
+  description: "Amplivoca is one trusted marketplace to amplify your brand with creators and hear the truth from real customers — field campaigns, product testing and honest feedback.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

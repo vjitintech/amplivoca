@@ -1,10 +1,12 @@
-# Growthly — Unified Business Growth Marketplace (pilot build)
+# Amplivoca — Amplify your brand. Hear the truth. (pilot build)
+
+Website: https://amplivoca.com · Divisions: **Amplivoca Amplify** (creator collaborations) and **Amplivoca Pulse** (campaigns, product testing and customer feedback).
 
 Rust (Axum, SQLx, PostgreSQL 16) API + Next.js 15 web app. Two marketplace divisions —
 creator collaborations and campaigns/testing/feedback — on one trust layer: verification,
 Deal Room, partner-held payments with a double-entry ledger, disputes and ratings.
 
-> "Growthly" is a working name; the brand is still to be decided.
+> Brand: Amplivoca (domain amplivoca.com secured). Trademark clearance and filing (Classes 9, 35, 36, 42) are still to be done.
 
 ## Run locally
 ```bash

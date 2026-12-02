@@ -26,7 +26,7 @@ export default function DealRoom({ params }: { params: Promise<{ id: string }> }
     <div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2"><Badge tone={d.division === "a" ? "brand" : "coral"}>{d.division === "a" ? "Creator deal" : "Campaign"}</Badge><StatusBadge status={d.status} />
+          <div className="flex items-center gap-2"><Badge tone={d.division === "a" ? "brand" : "coral"}>{d.division === "a" ? "Amplify · Creator deal" : "Pulse · Campaign"}</Badge><StatusBadge status={d.status} />
             <span className={cx("flex items-center gap-1.5 text-[12px] font-medium", live ? "text-emerald-700" : "text-muted")} data-testid="live"><span className={cx("h-2 w-2 rounded-full", live ? "bg-emerald-500 animate-pulse" : "bg-slate-300")} />{live ? "Live" : "Connecting…"}</span>
           </div>
           <h1 className="mt-2 font-display text-[28px] font-bold leading-tight">{d.title}</h1>

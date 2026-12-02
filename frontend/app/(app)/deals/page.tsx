@@ -17,7 +17,7 @@ export default function Deals() {
               <Card className="flex flex-wrap items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
                 <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-50 text-brand-600"><Handshake className="h-5 w-5" /></span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2"><span className="font-display text-[16px] font-semibold">{d.title}</span><Badge tone={d.division === "a" ? "brand" : "coral"}>{d.division === "a" ? "Creator deal" : "Campaign"}</Badge></div>
+                  <div className="flex items-center gap-2"><span className="font-display text-[16px] font-semibold">{d.title}</span><Badge tone={d.division === "a" ? "brand" : "coral"}>{d.division === "a" ? "Amplify · Creator deal" : "Pulse · Campaign"}</Badge></div>
                   <div className="mt-0.5 text-[13px] text-muted">with {d.counterparty}</div>
                   {d.last_message && <div className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-slate-600"><MessageSquare className="h-3.5 w-3.5" />{d.last_message.body}</div>}
                 </div>

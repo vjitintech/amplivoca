@@ -832,6 +832,30 @@ def t16_risk(page, s):
     s.snap("Verification queue: same PAN on two organisations flagged for review")
 
 
+# ---------------- T17 ----------------
+@journey("T17", "Amplivoca brand: title, logo, tagline and division names across key screens")
+def t17_brand(page, s):
+    page.goto(WEB)
+    expect(page).to_have_title("Amplivoca — Amplify your brand. Hear the truth.")
+    expect(page.get_by_role("link", name="Amplivoca home").first).to_be_visible()
+    expect(page.get_by_text("Amplify your brand. Hear the truth.").first).to_be_visible()
+    s.snap("Landing page with the Amplivoca logo, tagline and title")
+    page.locator("#divisions").scroll_into_view_if_needed()
+    expect(page.get_by_text("Amplivoca Amplify", exact=True)).to_be_visible()
+    expect(page.get_by_text("Amplivoca Pulse", exact=True)).to_be_visible()
+    s.snap("Division names: Amplivoca Amplify and Amplivoca Pulse")
+    page.goto(f"{WEB}/login")
+    expect(page.get_by_text("The Amplivoca trust promise")).to_be_visible()
+    s.snap("Sign-in screen with the Amplivoca trust promise")
+    b, kiran, deal = api_agreed()
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/deals/{deal}")
+    expect(page.get_by_text("Amplify · Creator deal").first).to_be_visible()
+    s.snap("Deal Room labelled with its division")
+    html = page.request.get(f"{WEB}/icon.svg")
+    assert html.ok and "F97362" in html.text()
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

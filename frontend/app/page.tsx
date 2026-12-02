@@ -49,7 +49,7 @@ export default function Landing() {
         <div className="grid items-center gap-12 md:grid-cols-[1.1fr_0.9fr]">
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
             <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/80 px-3 py-1 text-[12.5px] font-semibold text-brand-700">
-              <Sparkles className="h-3.5 w-3.5" /> Launching in India · Pilot cohort open
+              <Sparkles className="h-3.5 w-3.5" /> Amplify your brand. Hear the truth.
             </span>
             <h1 className="mt-5 font-display text-[44px] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink md:text-[56px]">
               From brand awareness to <span className="bg-gradient-to-r from-brand-600 via-brand-500 to-coral-500 bg-clip-text text-transparent">customer intelligence.</span>
@@ -99,13 +99,13 @@ export default function Landing() {
 
       <section id="divisions" className="mx-auto max-w-6xl px-5 py-16">
         <motion.div {...fade} className="max-w-2xl">
-          <h2 className="font-display text-[34px] font-bold leading-tight">Two marketplaces. One trusted relationship.</h2>
-          <p className="mt-3 text-[16px] text-slate-600">Build awareness with creators, then acquire and learn from real customers — with separate workflows and honest reporting for each.</p>
+          <h2 className="font-display text-[34px] font-bold leading-tight">Amplify. Then listen.</h2>
+          <p className="mt-3 text-[16px] text-slate-600">Amplivoca Amplify puts your brand in the voices of the right creators. Amplivoca Pulse puts it in the hands of real customers — and brings back what they honestly think.</p>
         </motion.div>
         <div className="mt-10 grid gap-6 md:grid-cols-2">
           {[
-            { icon: <Megaphone className="h-6 w-6" />, tag: "Division A", title: "Creator collaborations", tone: "from-brand-600 to-brand-400", points: ["Discover creators by category, city, platform and audience", "Explainable match scores — never a guarantee", "Chat opens only after the creator accepts", "Deliverables, rights and payment agreed up front"] },
-            { icon: <Users className="h-6 w-6" />, tag: "Division B", title: "Campaigns, testing & feedback", tone: "from-coral-500 to-orange-400", points: ["Individuals, communities or agencies lead execution", "Real participants paid for completion — never for praise", "Evidence-backed milestones and fraud checks", "Reports keep positive, neutral and negative feedback"] },
+            { icon: <Megaphone className="h-6 w-6" />, tag: "Amplivoca Amplify", title: "Creator collaborations", tone: "from-brand-600 to-brand-400", points: ["Discover creators by category, city, platform and audience", "Explainable match scores — never a guarantee", "Chat opens only after the creator accepts", "Deliverables, rights and payment agreed up front"] },
+            { icon: <Users className="h-6 w-6" />, tag: "Amplivoca Pulse", title: "Campaigns, testing & feedback", tone: "from-coral-500 to-orange-400", points: ["Individuals, communities or agencies lead execution", "Real participants paid for completion — never for praise", "Evidence-backed milestones and fraud checks", "Reports keep positive, neutral and negative feedback"] },
           ].map((d, i) => (
             <motion.div key={d.tag} {...fade} transition={{ ...fade.transition, delay: i * 0.08 }}>
               <Card className="group h-full p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">

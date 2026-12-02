@@ -48,7 +48,7 @@ export default function Onboarding() {
       <div className="mx-auto max-w-4xl">
         <Logo />
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-12">
-          <h1 className="font-display text-[34px] font-bold leading-tight">How will you use Growthly?</h1>
+          <h1 className="font-display text-[34px] font-bold leading-tight">How will you use Amplivoca?</h1>
           <p className="mt-2 text-[16px] text-muted">Pick one or more. One account can hold several roles — switch any time.</p>
         </motion.div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">

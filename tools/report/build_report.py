@@ -74,7 +74,7 @@ def on_page(canvas, doc):
     canvas.setStrokeColor(LINE); canvas.setLineWidth(0.6)
     canvas.line(18 * mm, h - 14 * mm, w - 18 * mm, h - 14 * mm)
     canvas.setFont("Jakarta-SemiBold", 8.5); canvas.setFillColor(BRAND)
-    canvas.drawString(18 * mm, h - 11.5 * mm, "Growthly  |  Unified Business Growth Marketplace")
+    canvas.drawString(18 * mm, h - 11.5 * mm, "Amplivoca  |  Amplify your brand. Hear the truth.")
     canvas.setFont("Inter-Regular", 8.5); canvas.setFillColor(MUTED)
     canvas.drawRightString(w - 18 * mm, h - 11.5 * mm, "Test Results Report")
     canvas.line(18 * mm, 14 * mm, w - 18 * mm, 14 * mm)
@@ -90,7 +90,7 @@ def on_cover(canvas, doc):
     canvas.setFillColor(BRAND); canvas.circle(w - 30 * mm, h - 40 * mm, 60 * mm, stroke=0, fill=1)
     canvas.setFillColor(CORAL); canvas.circle(w - 10 * mm, h * 0.47, 22 * mm, stroke=0, fill=1)
     canvas.setFillColor(colors.white)
-    canvas.setFont("Jakarta-SemiBold", 11); canvas.drawString(22 * mm, h - 32 * mm, "GROWTHLY  |  UNIFIED BUSINESS GROWTH MARKETPLACE")
+    canvas.setFont("Jakarta-SemiBold", 11); canvas.drawString(22 * mm, h - 32 * mm, "AMPLIVOCA  |  AMPLIFY YOUR BRAND. HEAR THE TRUTH.")
     canvas.setFont("Jakarta-Bold", 34); canvas.drawString(22 * mm, h - 70 * mm, "Test Results Report")
     canvas.setFont("Inter-Regular", 13); canvas.setFillColor(colors.HexColor("#C7D2FE"))
     canvas.drawString(22 * mm, h - 82 * mm, "Iterative build, integration and regression testing")
@@ -145,7 +145,7 @@ def build():
     if not rs:
         raise SystemExit("no results yet")
     doc = BaseDocTemplate(str(OUT), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-                          title="Growthly — Test Results Report", author="Endoxous International Pvt Ltd")
+                          title="Amplivoca — Test Results Report", author="Endoxous International Pvt Ltd")
     fr = Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id="f")
     cover_fr = Frame(22 * mm, 22 * mm, A4[0] - 44 * mm, A4[1] * 0.42 - 30 * mm, id="c")
     doc.addPageTemplates([PageTemplate("cover", [cover_fr], onPage=on_cover), PageTemplate("body", [fr], onPage=on_page)])

@@ -39,7 +39,7 @@ export default function Login() {
       const r = await api<Session & { is_new: boolean }>("/auth/otp/verify", { body: { phone, code, display_name: name || undefined } });
       const nonAdmin = r.profiles.find((p) => p.role !== "admin");
       setSession({ ...r, active_profile: (nonAdmin ?? r.profiles[0])?.id });
-      toast("ok", r.is_new ? "Welcome to Growthly!" : "Signed in");
+      toast("ok", r.is_new ? "Welcome to Amplivoca!" : "Signed in");
       router.push(r.profiles.length === 0 ? "/onboarding" : "/dashboard");
     } catch (err) {
       const e2 = err as ApiError;
@@ -97,7 +97,7 @@ export default function Login() {
           <blockquote className="mt-6 max-w-md font-display text-[28px] font-semibold leading-snug">
             &ldquo;Every match explains itself, every rupee has a ledger entry, and every piece of feedback is kept — good or bad.&rdquo;
           </blockquote>
-          <p className="mt-4 text-[14px] text-brand-100">The Growthly trust promise</p>
+          <p className="mt-4 text-[14px] text-brand-100">The Amplivoca trust promise</p>
         </div>
       </div>
     </div>

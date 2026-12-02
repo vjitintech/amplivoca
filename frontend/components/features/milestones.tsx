@@ -82,7 +82,7 @@ export function Milestones({ d }: { d: any }) {
               {owner && m.status === "pending" && (fundOpen === m.id ? (
                 <div className="mt-4 space-y-3 animate-rise">
                   <MoneyBreakdown rows={[{ label: "Creator / lead receives", value: m.amount, hint: "Released only after you approve" }, { label: "Platform fee (10%)", value: fee }, { label: "GST on fee (18%)", value: gst }]} total={{ label: "You pay now", value: m.amount + fee + gst }} />
-                  <p className="flex items-center gap-1.5 text-[12.5px] text-muted"><Landmark className="h-3.5 w-3.5" />Funds are held by an RBI-authorised payment partner, not by Growthly.</p>
+                  <p className="flex items-center gap-1.5 text-[12.5px] text-muted"><Landmark className="h-3.5 w-3.5" />Funds are held by an RBI-authorised payment partner, not by Amplivoca.</p>
                   <div className="flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setFundOpen(null)}>Cancel</Button><Button size="sm" onClick={() => fund.mutate(m.id)} loading={fund.isPending}><Wallet className="h-4 w-4" /> Pay {inr(m.amount + fee + gst)}</Button></div>
                 </div>
               ) : <Button className="mt-4 w-full" size="sm" onClick={() => setFundOpen(m.id)}><Wallet className="h-4 w-4" /> Fund milestone</Button>)}
