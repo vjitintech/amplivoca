@@ -66,3 +66,40 @@ def admin():
 @pytest.fixture
 def anon():
     return Client()
+
+
+ORG = {"legal_name": "Acme Learning Pvt Ltd", "entity_type": "company", "cin": "U72900TG2020PTC123456", "pan": "ABCDE1234F"}
+
+
+def approve_profile(profile_id):
+    a = admin()
+    items = a.get("/admin/verifications?status=pending").json()["items"]
+    case = next(c for c in items if c["profile_id"] == profile_id)
+    r = a.post(f"/admin/verifications/{case['id']}/decide", {"decision": "approve"})
+    assert r.status_code == 200, r.text
+
+
+def approved_business(name="Acme Founder"):
+    b = with_role("business", name)
+    assert b.post("/organisations", ORG).status_code == 200
+    approve_profile(b.profile)
+    return b
+
+
+def make_creator(name, bio, tags, city, platforms, followers=50_000, er=4.0, rate=(1_000_000, 2_500_000), formats=("reel",), approve=True):
+    c = with_role("creator", name)
+    r = c.put("/creators/me", {"bio": bio, "tags": tags, "city": city, "languages": ["telugu", "english"], "formats": list(formats),
+                               "rate_min": rate[0], "rate_max": rate[1], "engagement_rate": er})
+    assert r.status_code == 200, r.text
+    for p in platforms:
+        h = name.lower().replace(" ", "") + uuid.uuid4().hex[:6]
+        assert c.post("/creators/me/socials", {"platform": p, "handle": h, "url": f"https://{p}.com/{h}", "followers": followers}).status_code == 200
+    if approve:
+        c.post("/verification/request")
+        approve_profile(c.profile)
+    return c
+
+
+BRIEF = {"title": "Launch reels for Telugu coding app", "objective": "Drive installs among college students learning to code in Telugu.",
+         "category": "technology", "platforms": ["instagram"], "cities": ["hyderabad"], "formats": ["reel"],
+         "budget_min": 1_000_000, "budget_max": 3_000_000, "visibility": "public"}

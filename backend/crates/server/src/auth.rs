@@ -63,7 +63,6 @@ impl AuthCtx {
             )))
         }
     }
-    #[allow(dead_code)] // TEMP(T3): used by briefs and campaigns from T5
     pub fn require_approved(&self) -> Result<(), AppError> {
         if self.verification == "approved" {
             Ok(())

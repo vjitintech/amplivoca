@@ -143,6 +143,10 @@ def main():
     web = None
     try:
         cases += api_tests(task)
+        # UI journeys get a clean database so screenshots show realistic data only.
+        stop(api)
+        reset_db()
+        api = start_api()
         web, build_s = start_web()
         cases += e2e_tests(task, shots)
     finally:

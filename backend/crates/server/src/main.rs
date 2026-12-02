@@ -55,6 +55,9 @@ pub fn router(state: AppState) -> Router {
         .route("/admin/verifications/{id}/decide", post(routes::verification::decide_case))
         .route("/admin/profiles/{id}/suspend", post(routes::verification::suspend_profile))
         .route("/admin/audit/verify", get(routes::verification::verify_audit))
+        .route("/briefs", post(routes::division_a::create_brief).get(routes::division_a::list_briefs))
+        .route("/briefs/{id}", get(routes::division_a::get_brief))
+        .route("/creators", get(routes::division_a::search_creators))
         // @routes-end
         ;
 

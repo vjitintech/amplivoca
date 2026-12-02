@@ -246,6 +246,128 @@ def t04_kyb(page, s):
     ctx2.close()
 
 
+# ---------------- helpers for T05+ (API-side setup, then sign the browser in) ----------------
+import httpx
+
+_ADMIN_TOKEN = {}
+
+
+def api_login(phone_no, name):
+    r = httpx.post(API + "/auth/otp/request", json={"phone": phone_no}).json()
+    return httpx.post(API + "/auth/otp/verify", json={"phone": phone_no, "code": r["dev_code"], "display_name": name}).json()
+
+
+def api_call(sess, method, path, body=None, profile=None):
+    h = {"authorization": f"Bearer {sess['access_token']}"}
+    if profile:
+        h["x-role-profile"] = profile
+    r = httpx.request(method, API + path, json=body, headers=h, timeout=20)
+    assert r.status_code < 300, f"{method} {path} -> {r.status_code} {r.text}"
+    return r.json()
+
+
+def admin_sess():
+    if not _ADMIN_TOKEN:
+        d = api_login("+910000000001", "Platform Admin")
+        _ADMIN_TOKEN.update(d)
+        _ADMIN_TOKEN["pid"] = next(p["id"] for p in d["profiles"] if p["role"] == "admin")
+    return _ADMIN_TOKEN
+
+
+def api_approve(pid):
+    a = admin_sess()
+    items = api_call(a, "GET", "/admin/verifications?status=pending", profile=a["pid"])["items"]
+    case = next(c for c in items if c["profile_id"] == pid)
+    api_call(a, "POST", f"/admin/verifications/{case['id']}/decide", {"decision": "approve"}, a["pid"])
+
+
+def api_user(name, roles):
+    d = api_login(phone(), name)
+    pids = {}
+    for r in roles:
+        pids[r] = api_call(d, "POST", "/me/profiles", {"role": r})["id"]
+    d["pids"] = pids
+    return d
+
+
+def api_business(name, org="Acme Learning Pvt Ltd"):
+    d = api_user(name, ["business"])
+    api_call(d, "POST", "/organisations", {"legal_name": org, "entity_type": "company", "cin": "U72900TG2020PTC123456", "pan": "ABCDE1234F"}, d["pids"]["business"])
+    api_approve(d["pids"]["business"])
+    return d
+
+
+def api_creator(name, bio, tags, city, socials, er=4.0, rate=(1_000_000, 2_500_000), formats=("reel",)):
+    d = api_user(name, ["creator"])
+    pid = d["pids"]["creator"]
+    api_call(d, "PUT", "/creators/me", {"bio": bio, "tags": tags, "city": city, "state": "Telangana", "languages": ["telugu", "english"], "formats": list(formats), "rate_min": rate[0], "rate_max": rate[1], "engagement_rate": er}, pid)
+    for plat, f in socials:
+        h = name.lower().split()[0] + uuid.uuid4().hex[:5]
+        api_call(d, "POST", "/creators/me/socials", {"platform": plat, "handle": h, "url": f"https://{plat}.com/{h}", "followers": f}, pid)
+    api_call(d, "POST", "/verification/request", {}, pid)
+    api_approve(pid)
+    return d
+
+
+def browser_as(page, d, role):
+    me = api_call(d, "GET", "/me")
+    sess = {"access_token": d["access_token"], "refresh_token": d["refresh_token"], "account": me["account"], "profiles": me["profiles"],
+            "active_profile": d["pids"][role]}
+    page.goto(WEB)
+    page.evaluate("s => localStorage.setItem('ubgm.session', JSON.stringify(s))", sess)
+
+
+SEEDED = {}
+
+
+def seed_creators():
+    """Six realistic creators so discovery and matching have something to rank."""
+    if SEEDED:
+        return SEEDED
+    tag = uuid.uuid4().hex[:4]
+    SEEDED["tag"] = tag
+    SEEDED["list"] = [
+        api_creator(f"Kiran Varma", f"Budget smartphone and gadget reviews in Telugu, plus coding tips for students.", ["technology", "coding"], "hyderabad", [("instagram", 128_000), ("youtube", 64_000)], er=5.4, rate=(1_500_000, 3_000_000), formats=("reel", "long_video")),
+        api_creator(f"Ananya Rao", f"Explains AI tools and productivity apps for working professionals.", ["technology", "business"], "bengaluru", [("linkedin", 42_000), ("instagram", 31_000)], er=6.1, rate=(800_000, 2_000_000), formats=("post", "reel")),
+        api_creator(f"Sameer Khan", f"Coding tutorials and dev career advice.", ["coding", "education"], "hyderabad", [("youtube", 210_000)], er=3.9, rate=(2_500_000, 6_000_000), formats=("long_video", "short")),
+        api_creator(f"Meera Iyer", f"South Indian home cooking and quick recipes.", ["food"], "chennai", [("instagram", 540_000)], er=2.8, rate=(5_000_000, 9_000_000), formats=("reel",)),
+        api_creator(f"Rahul Desai", f"Fitness routines and nutrition for beginners.", ["health"], "pune", [("instagram", 18_000)], er=7.2, rate=(300_000, 900_000), formats=("reel", "story")),
+        api_creator(f"Divya Reddy", f"Gadget unboxings and tech news in Telugu.", ["technology"], "hyderabad", [("instagram", 9_400)], er=8.3, rate=(200_000, 600_000), formats=("reel", "story")),
+    ]
+    return SEEDED
+
+
+# ---------------- T05 ----------------
+@journey("T05", "Verified business publishes a brief and discovers creators with filters")
+def t05_brief(page, s):
+    seed_creators()
+    b = api_business("Vijay Kumar", "Endoxous Learning Pvt Ltd")
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/creators")
+    expect(page.get_by_test_id("creator-card").first).to_be_visible()
+    s.snap("Creator discovery: cards show audience, engagement, rates and data provenance")
+    page.get_by_label("Category").select_option("technology")
+    page.get_by_label("City").fill("hyderabad")
+    expect(page.get_by_test_id("result-count")).to_contain_text("creator")
+    page.wait_for_timeout(600)
+    s.snap("Filtered: technology creators in Hyderabad")
+    page.get_by_test_id("creator-card").filter(has_text="Kiran Varma").first.get_by_role("link", name="Kiran Varma").click()
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Kiran Varma")
+    s.snap("Public creator profile with per-platform provenance")
+    page.goto(f"{WEB}/briefs/new")
+    page.get_by_label("Title").fill("Launch reels for our Telugu coding app")
+    page.get_by_label("Objective and product").fill("Drive installs among engineering students in Telangana who want to learn coding in Telugu.")
+    page.get_by_label("Category").select_option("technology")
+    page.get_by_label("Target cities").fill("hyderabad")
+    page.get_by_test_id("format-picker").get_by_role("button", name="reel").click()
+    page.get_by_label("Budget from (₹)").fill("10000")
+    page.get_by_label("Budget up to (₹)").fill("30000")
+    s.snap("Brief builder")
+    page.get_by_role("button", name="Publish brief").click()
+    expect(page.get_by_test_id("brief-summary")).to_contain_text("hyderabad")
+    s.snap("Published brief")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])
