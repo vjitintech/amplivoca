@@ -263,3 +263,71 @@ pub async fn search_creators(
         json!({ "items": rows.iter().map(creator_card).collect::<Vec<_>>() }),
     ))
 }
+
+// ---------------- T06: matching ----------------
+
+pub async fn brief_matches(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<Value>> {
+    ctx.require(&["business"])?;
+    let b = load_brief(&st, id).await?;
+    if b.1 != ctx.profile_id {
+        return Err(AppError::NotFound);
+    }
+    let (category, platforms, cities, formats, bmin, bmax, exclusions) = (
+        b.4.clone(),
+        b.5.clone(),
+        b.6.clone(),
+        b.7.clone(),
+        b.8,
+        b.9,
+        b.10.to_lowercase(),
+    );
+    let excluded: Vec<String> = exclusions
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| w.len() > 2)
+        .map(str::to_string)
+        .collect();
+    let rows: Vec<CreatorRow> = sqlx::query_as(&format!(
+        "{CREATOR_SELECT} AND c.profile_id <> ALL($1) LIMIT 500"
+    ))
+    .bind(Vec::<Uuid>::new())
+    .fetch_all(&st.db)
+    .await?;
+    let invited: Vec<(Uuid, String)> =
+        sqlx::query_as("SELECT creator_profile, status FROM invitation WHERE brief_id = $1")
+            .bind(id)
+            .fetch_all(&st.db)
+            .await?;
+    let spec = domain::matching::BriefSpec {
+        category: &category,
+        cities: &cities,
+        platforms: &platforms,
+        formats: &formats,
+        budget_min: bmin,
+        budget_max: bmax,
+    };
+    let mut out: Vec<(u8, Value)> = rows
+        .iter()
+        .filter(|r| !r.3.iter().any(|t| excluded.contains(t)))
+        .map(|r| {
+            let socials: Vec<(String, String)> = r
+                .10
+                .as_array()
+                .map(|a| a.iter().map(|s| (s["platform"].as_str().unwrap_or_default().to_string(), s["provenance"].as_str().unwrap_or_default().to_string())).collect())
+                .unwrap_or_default();
+            let cs = domain::matching::CreatorSpec { tags: &r.3, city: r.4.as_deref(), platforms: &socials, formats: &r.5, engagement_rate: r.8, rate_min: r.6, rate_max: r.7 };
+            let m = domain::matching::score(&spec, &cs, &domain::matching::DEFAULT_WEIGHTS);
+            let inv = invited.iter().find(|(p, _)| *p == r.0).map(|(_, s)| s.clone());
+            (m.score, json!({ "creator": creator_card(r), "score": m.score, "confidence": m.confidence, "reasons": m.reasons, "factors": m.factors, "invitation": inv }))
+        })
+        .collect();
+    out.sort_by_key(|x| std::cmp::Reverse(x.0));
+    out.truncate(20);
+    Ok(Json(
+        json!({ "brief_id": id, "weights": domain::matching::DEFAULT_WEIGHTS, "items": out.into_iter().map(|(_, v)| v).collect::<Vec<_>>(),
+                    "disclaimer": "Match scores are a decision aid based on profile data. They are not a guarantee of reach or results." }),
+    ))
+}

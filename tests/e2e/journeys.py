@@ -368,6 +368,32 @@ def t05_brief(page, s):
     s.snap("Published brief")
 
 
+# ---------------- T06 ----------------
+def api_brief(b, **over):
+    body = {"title": "Launch reels for our Telugu coding app", "objective": "Drive installs among engineering students in Telangana who want to learn coding in Telugu.",
+            "category": "technology", "platforms": ["instagram"], "cities": ["hyderabad"], "formats": ["reel"], "budget_min": 1_000_000, "budget_max": 3_000_000}
+    body.update(over)
+    return api_call(b, "POST", "/briefs", body, b["pids"]["business"])
+
+
+@journey("T06", "Brief shows ranked creator matches with explanations")
+def t06_matches(page, s):
+    seed_creators()
+    b = api_business("Vijay Kumar", "Endoxous Learning Pvt Ltd")
+    brief = api_brief(b)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/briefs/{brief['id']}")
+    rows = page.get_by_test_id("match-row")
+    expect(rows.first).to_contain_text("Kiran Varma")
+    expect(rows.first.get_by_test_id("reasons")).to_contain_text("Creates technology content")
+    page.wait_for_timeout(900)
+    s.snap("Ranked matches: score ring, top 3 reasons and data-confidence label")
+    rows.first.get_by_role("button", name="Why this match").click()
+    expect(rows.first.get_by_test_id("factors")).to_be_visible()
+    page.wait_for_timeout(800)
+    s.snap("'Why this match' expanded: six weighted factors")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

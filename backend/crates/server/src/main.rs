@@ -58,6 +58,7 @@ pub fn router(state: AppState) -> Router {
         .route("/briefs", post(routes::division_a::create_brief).get(routes::division_a::list_briefs))
         .route("/briefs/{id}", get(routes::division_a::get_brief))
         .route("/creators", get(routes::division_a::search_creators))
+        .route("/briefs/{id}/matches", get(routes::division_a::brief_matches))
         // @routes-end
         ;
 
