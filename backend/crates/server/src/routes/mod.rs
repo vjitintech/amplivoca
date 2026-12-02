@@ -1,3 +1,4 @@
+pub mod dashboard;
 pub mod deal_room;
 pub mod disputes;
 pub mod division_a;

@@ -85,10 +85,10 @@ def t02_signup(page, s):
     s.snap("Onboarding: Business and Creator roles selected")
     page.get_by_role("button", name="Continue").click()
     expect(page).to_have_url(f"{WEB}/dashboard")
-    expect(page.get_by_test_id("roles-card")).to_contain_text("business")
-    expect(page.get_by_test_id("roles-card")).to_contain_text("creator")
+    expect(page.get_by_test_id("setup")).to_contain_text("Register your organisation")  # T15+: live setup progress
     s.snap("Dashboard with role-aware setup checklist")
     page.get_by_test_id("role-switcher").click()
+    expect(page.get_by_role("button", name="Creator")).to_be_visible()
     s.snap("Role switcher showing both profiles and their verification status")
 
 
@@ -748,13 +748,59 @@ def t14_report(page, s):
     page.wait_for_timeout(900)
     s.snap("Report: funnel against target, rating distribution and small-sample caution")
     page.get_by_test_id("themes-improve").scroll_into_view_if_needed()
-    expect(page.get_by_test_id("themes-improve")).to_contain_text("otp")
+    expect(page.get_by_test_id("themes-improve")).to_contain_text("OTP")  # T15+: acronyms upper-cased
     s.snap("Recurring themes: OTP and sign-up issues dominate 'what to improve'")
     page.get_by_test_id("critical").scroll_into_view_if_needed()
     s.snap("Critical and mixed feedback preserved in full")
     page.get_by_role("button", name="Close campaign and refund unused").click()
     expect(page.get_by_role("status").first).to_contain_text("refunded")
     s.snap("Closed: unused incentives (5 × ₹223.60) refunded to the business")
+
+
+# ---------------- T15 ----------------
+@journey("T15", "Role-aware dashboards with live figures and next actions")
+def t15_dashboards(page, s):
+    b, kiran, deal = api_agreed()
+    mid = api_call(b, "GET", f"/deals/{deal}", profile=b["pids"]["business"])["milestones"][0]["id"]
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/dashboard")
+    expect(page.get_by_test_id("actions")).to_contain_text("milestone to fund")
+    expect(page.get_by_test_id("setup")).to_contain_text("3/4")  # org, verified, brief done; campaign pending
+    page.wait_for_timeout(700)
+    s.snap("Business dashboard: live figures, next actions and real setup progress")
+    api_call(b, "POST", f"/milestones/{mid}/fund", {}, b["pids"]["business"])
+    browser_as(page, kiran, "creator")
+    page.goto(f"{WEB}/dashboard")
+    expect(page.get_by_test_id("actions")).to_contain_text("funded milestone to deliver")
+    page.wait_for_timeout(700)
+    s.snap("Creator dashboard: earnings, deals and what to deliver next")
+    as_admin(page)
+    page.goto(f"{WEB}/dashboard")
+    expect(page.get_by_test_id("stats")).to_contain_text("Collected via partner")
+    page.wait_for_timeout(700)
+    s.snap("Admin dashboard: verification and dispute queues, money collected and fees")
+
+
+@journey("T15", "Mobile layouts: dashboard, Deal Room, tasks and role switcher (390×844)")
+def t15_mobile(page, s):
+    page.set_viewport_size({"width": 390, "height": 844})
+    b, kiran, deal = api_agreed()
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/dashboard")
+    expect(page.get_by_test_id("stats")).to_be_visible()
+    page.wait_for_timeout(600)
+    s.snap("Mobile dashboard")
+    page.goto(f"{WEB}/deals/{deal}")
+    expect(page.get_by_test_id("live")).to_contain_text("Live")
+    s.snap("Mobile Deal Room")
+    ravi = api_participant("Ravi Kumar")
+    browser_as(page, ravi, "participant")
+    page.goto(f"{WEB}/tasks")
+    page.wait_for_timeout(500)
+    s.snap("Mobile tasks page")
+    page.get_by_role("button", name="Participant").first.click()
+    expect(page.get_by_test_id("mobile-roles")).to_be_visible()
+    s.snap("Mobile role switcher")
 
 
 def main():

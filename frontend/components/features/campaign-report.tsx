@@ -52,7 +52,7 @@ export function CampaignReport({ c }: { c: any }) {
           <Card key={title} className="p-6" data-testid={`themes-${title === "What worked" ? "worked" : "improve"}`}>
             <h3 className="flex items-center gap-2 font-display text-[17px] font-semibold">{icon}{title}</h3>
             <p className="text-[13px] text-muted">Recurring themes (mentioned by 2+ participants).</p>
-            <div className="mt-4 flex flex-wrap gap-2">{themes.length === 0 ? <span className="text-[13px] text-muted">Not enough repeated mentions yet.</span> : themes.map((t: any) => <span key={t.theme} className={`rounded-full px-3 py-1.5 text-[13px] font-medium capitalize ring-1 ${tone}`}>{t.theme} <span className="tabular opacity-70">× {t.mentions}</span></span>)}</div>
+            <div className="mt-4 flex flex-wrap gap-2">{themes.length === 0 ? <span className="text-[13px] text-muted">Not enough repeated mentions yet.</span> : themes.map((t: any) => <span key={t.theme} className={`rounded-full px-3 py-1.5 text-[13px] font-medium ring-1 ${tone}`}>{t.theme.length <= 3 ? t.theme.toUpperCase() : t.theme[0].toUpperCase() + t.theme.slice(1)} <span className="tabular opacity-70">× {t.mentions}</span></span>)}</div>
           </Card>
         ))}
       </div>

@@ -98,6 +98,7 @@ pub fn router(state: AppState) -> Router {
         .route("/participations/{id}/withdraw", post(routes::division_b::withdraw))
         .route("/campaigns/{id}/report", get(routes::division_b::report))
         .route("/campaigns/{id}/close", post(routes::division_b::close))
+        .route("/dashboard", get(routes::dashboard::dashboard))
         // @routes-end
         ;
 

@@ -119,8 +119,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="min-w-0">
         <header className="glass sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line px-5 lg:hidden">
           <Logo />
-          <button onClick={() => setOpen((o) => !o)} className="text-[13px] font-medium text-muted">{ROLE_LABEL[role] ?? "Menu"}</button>
+          <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[13px] font-medium text-slate-700">{ROLE_LABEL[role] ?? "Menu"}<ChevronDown className="h-3.5 w-3.5" /></button>
         </header>
+        {open && (
+          <div className="border-b border-line bg-white p-3 lg:hidden animate-rise" data-testid="mobile-roles">
+            {session.profiles.map((p) => (
+              <button key={p.id} onClick={() => switchTo(p.id)} className={cx("flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-[14px]", p.id === active?.id && "bg-brand-50")}>
+                <span>{ROLE_LABEL[p.role]}</span>
+                <StatusBadge status={p.verification_status} />
+              </button>
+            ))}
+            <button onClick={() => { setSession(null); router.push("/"); }} className="mt-1 w-full rounded-xl px-3 py-2.5 text-left text-[14px] text-muted">Sign out</button>
+          </div>
+        )}
         <nav className="flex gap-1 overflow-x-auto border-b border-line bg-white px-3 py-2 lg:hidden">
           {nav.map((n) => (
             <Link key={n.href} href={n.href} className={cx("whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium", path === n.href ? "bg-brand-50 text-brand-700" : "text-slate-600")}>{n.label}</Link>

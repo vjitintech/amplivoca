@@ -53,7 +53,7 @@ export function Badge({ tone = "slate", children, className }: { tone?: "slate" 
     coral: "bg-orange-50 text-coral-600 ring-orange-200",
     sky: "bg-sky-50 text-sky-700 ring-sky-200",
   };
-  return <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium ring-1 ring-inset", tones[tone], className)}>{children}</span>;
+  return <span className={cx("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ring-1 ring-inset", tones[tone], className)}>{children}</span>;
 }
 
 const PROVENANCE: Record<string, { label: string; tone: "green" | "sky" | "slate" }> = {
@@ -135,7 +135,7 @@ export function Stat({ label, value, hint, icon }: { label: string; value: React
         {label}
         {icon && <span className="text-brand-500">{icon}</span>}
       </div>
-      <div className="mt-2 font-display text-[28px] font-bold leading-9 tabular text-ink">{value}</div>
+      <div className="mt-2 truncate font-display text-[22px] font-bold leading-8 tabular text-ink sm:text-[28px] sm:leading-9">{value}</div>
       {hint && <div className="mt-1 text-[12.5px] text-muted">{hint}</div>}
     </Card>
   );
