@@ -70,6 +70,12 @@ pub fn router(state: AppState) -> Router {
         .route("/offers/{id}/reject", post(routes::deal_room::reject_offer))
         .route("/offers/{id}/accept", post(routes::deal_room::accept_offer))
         .route("/ws", get(routes::deal_room::ws))
+        .route("/milestones/{id}/fund", post(routes::payments::fund))
+        .route("/milestones/{id}/evidence", post(routes::payments::submit_evidence))
+        .route("/milestones/{id}/approve", post(routes::payments::approve))
+        .route("/milestones/{id}/money", get(routes::payments::milestone_money))
+        .route("/admin/ledger", get(routes::payments::admin_ledger))
+        .route("/webhooks/payments", post(routes::payments::webhook))
         // @routes-end
         ;
 

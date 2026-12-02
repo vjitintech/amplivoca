@@ -118,3 +118,11 @@ def make_deal():
 def future(days=14):
     import datetime
     return (datetime.date.today() + datetime.timedelta(days=days)).isoformat()
+
+
+def agreed_deal(amount=2_200_000, review_days=5):
+    """Deal with accepted terms and one pending milestone: returns (business, creator, deal_id, milestone_id)."""
+    b, c, deal = make_deal()
+    o = c.post(f"/deals/{deal}/offers", {"amount": amount, "scope": "2 Instagram reels + 3 stories", "due_on": future()}).json()["offers"][0]
+    v = b.post(f"/offers/{o['id']}/accept", {"deliverables": "2 reels + 3 stories with #ad disclosure", "review_days": review_days}).json()
+    return b, c, deal, v["milestones"][0]["id"]

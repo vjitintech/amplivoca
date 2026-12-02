@@ -484,6 +484,55 @@ def t08_deal_room(page, s):
     ctx2.close()
 
 
+# ---------------- T09 ----------------
+def api_agreed(amount=2_200_000):
+    b, kiran, deal = api_deal()
+    o = api_call(kiran, "POST", f"/deals/{deal}/offers", {"amount": amount, "scope": "2 Instagram reels (30–45s) + 3 stories, Telugu voiceover", "due_on": (datetime.date.today() + datetime.timedelta(days=14)).isoformat()}, kiran["pids"]["creator"])["offers"][0]
+    api_call(b, "POST", f"/offers/{o['id']}/accept", {"deliverables": "2 reels + 3 stories with #ad disclosure; Telugu voiceover", "usage_rights": "Organic use for 6 months", "review_days": 5}, b["pids"]["business"])
+    return b, kiran, deal
+
+
+@journey("T09", "Fund, deliver, approve: partner-held funds released with ledger trail")
+def t09_money(page, s):
+    b, kiran, deal = api_agreed()
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/deals/{deal}")
+    page.get_by_test_id("milestone").get_by_role("button", name="Fund milestone").click()
+    expect(page.get_by_test_id("money-breakdown")).to_contain_text("24,596")
+    s.snap("Funding: three money lines shown before paying (₹22,000 + ₹2,200 fee + ₹396 GST)")
+    page.get_by_role("button", name="Pay ₹24,596").click()
+    expect(page.get_by_test_id("milestone")).to_contain_text("Funded")
+    expect(page.get_by_test_id("money-lines")).to_contain_text("Held by partner")
+    s.snap("Funded: money held by the payment partner")
+    ctx2 = page.context.browser.new_context(viewport={"width": 1440, "height": 900})
+    cp = ctx2.new_page()
+    cp.set_default_timeout(15000)
+    browser_as(cp, kiran, "creator")
+    cp.goto(f"{WEB}/deals/{deal}")
+    cp.get_by_role("button", name="Submit evidence").click()
+    cp.get_by_label("What was delivered").fill("Both reels published with #ad disclosure on 18 Dec; 3 stories posted the same evening.")
+    cp.get_by_label("Link (optional)").fill("https://instagram.com/p/C9xYz12")
+    s.page = cp
+    s.snap("Creator submits evidence against the agreed checklist")
+    cp.get_by_role("button", name="Submit evidence").last.click()
+    expect(cp.get_by_test_id("milestone")).to_contain_text("Submitted")
+    s.page = page
+    expect(page.get_by_test_id("milestone")).to_contain_text("Review by")  # live update
+    s.snap("Business sees evidence live, with review deadline and auto-approval notice")
+    page.get_by_role("button", name="Approve & release").click()
+    expect(page.get_by_test_id("milestone")).to_contain_text("Released")
+    expect(page.get_by_test_id("money-lines")).to_contain_text("22,000")
+    expect(page.get_by_test_id("stepper")).to_be_visible()
+    s.snap("Approved: ₹22,000 paid to the creator, deal completed")
+    a = admin_sess()
+    page.evaluate("s => localStorage.setItem('ubgm.session', JSON.stringify(s))",
+                  {"access_token": a["access_token"], "refresh_token": a["refresh_token"], "account": a["account"], "profiles": a["profiles"], "active_profile": a["pid"]})
+    page.goto(f"{WEB}/admin/ledger")
+    expect(page.get_by_text("Trial balance OK")).to_be_visible()
+    s.snap("Admin ledger: double-entry totals with a balanced trial balance")
+    ctx2.close()
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

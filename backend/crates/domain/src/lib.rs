@@ -1,6 +1,7 @@
 //! Domain logic: pure, database-free rules (state machines, matching, ledger maths).
 //! Each module is unit-tested in isolation.
 pub mod deal;
+pub mod ledger;
 pub mod matching;
 pub mod tagging;
 pub mod verification;
