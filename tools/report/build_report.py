@@ -18,7 +18,7 @@ from PIL import Image as PILImage
 ROOT = Path(__file__).resolve().parents[2]
 FONTS = Path(__file__).parent / "fonts"
 RESULTS = ROOT / "tests" / "results"
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "Test_Results_Report.pdf"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "Amplivoca_Test_Results_Report.pdf"
 
 for w, n in [(400, "Regular"), (500, "Medium"), (600, "SemiBold"), (700, "Bold")]:
     pdfmetrics.registerFont(TTFont(f"Inter-{n}", str(FONTS / f"Inter-{w}.ttf")))
