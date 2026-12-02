@@ -1,0 +1,360 @@
+{
+ "task": "T02",
+ "title": "Identity and roles",
+ "scope": "Phone OTP sign-in with rate limits and lockout, JWT access tokens with rotating refresh tokens and reuse detection, one account with several role profiles, role-profile ownership checks, dev admin seed, sign-in, onboarding and dashboard screens.",
+ "started": "2026-12-02T10:01:35.377536+05:30",
+ "finished": "2026-12-02T10:02:18.628567+05:30",
+ "cases": [
+  {
+   "id": "STATIC-01",
+   "name": "cargo fmt --check",
+   "level": "Static",
+   "result": "pass",
+   "duration": 0.12,
+   "detail": ""
+  },
+  {
+   "id": "STATIC-02",
+   "name": "cargo clippy -D warnings",
+   "level": "Static",
+   "result": "pass",
+   "duration": 0.26,
+   "detail": ""
+  },
+  {
+   "id": "STATIC-03",
+   "name": "tsc --noEmit",
+   "level": "Static",
+   "result": "pass",
+   "duration": 1.92,
+   "detail": ""
+  },
+  {
+   "id": "UNIT-001",
+   "name": "tests::bands_do_not_overlap",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-002",
+   "name": "tests::campaign_budget_lines",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-003",
+   "name": "tests::fee_and_gst_are_floored_and_sum",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-004",
+   "name": "tests::fee_range_enforced",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-005",
+   "name": "tests::fee_rounds_down",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-006",
+   "name": "tests::inr_formatting_uses_lakh_grouping",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "T01-API-01",
+   "name": "test_health_reports_database_ok",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.043,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-02",
+   "name": "test_security_headers_present",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.014,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-03",
+   "name": "test_fee_preview_three_lines",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.013,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-04",
+   "name": "test_fee_preview_rejects_out_of_range_fee",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.014,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-05",
+   "name": "test_fee_preview_rejects_negative_amount",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.015,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-06",
+   "name": "test_unknown_route_404",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.014,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-07",
+   "name": "test_cors_allows_frontend_origin",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.013,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-01",
+   "name": "test_otp_request_returns_dev_code_and_normalises_phone",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.023,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-02",
+   "name": "test_invalid_phone_rejected",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.014,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-03",
+   "name": "test_otp_rate_limited_after_three_requests",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.059,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-04",
+   "name": "test_wrong_code_rejected_then_locks_after_five_attempts",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.107,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-05",
+   "name": "test_verify_creates_account_and_returns_tokens",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.034,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-06",
+   "name": "test_existing_account_signs_in_again",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.082,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-07",
+   "name": "test_me_requires_token",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.025,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-08",
+   "name": "test_add_roles_and_duplicate_rejected",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.107,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-09",
+   "name": "test_active_profile_header_must_belong_to_account",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.174,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-10",
+   "name": "test_refresh_rotates_and_detects_reuse",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.102,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-11",
+   "name": "test_rename_validates_length",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.081,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-12",
+   "name": "test_dev_admin_seeded",
+   "level": "Integration",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.08,
+   "detail": ""
+  },
+  {
+   "id": "T01-E2E-01",
+   "name": "Landing page renders hero, live fee calculator and API status",
+   "task": "T01",
+   "result": "pass",
+   "duration": 2.95,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T01-E2E-02",
+   "name": "Landing page is responsive on mobile",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.7,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T02-E2E-01",
+   "name": "New user signs in with OTP, picks roles and lands on dashboard",
+   "task": "T02",
+   "result": "pass",
+   "duration": 4.11,
+   "detail": "",
+   "shots": [
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T02/T02-03-01.png",
+     "caption": "Sign-in step 1: mobile number"
+    },
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T02/T02-03-02.png",
+     "caption": "Sign-in step 2: one-time code (development mode shows the code)"
+    },
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T02/T02-03-03.png",
+     "caption": "Onboarding: Business and Creator roles selected"
+    },
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T02/T02-03-04.png",
+     "caption": "Dashboard with role-aware setup checklist"
+    },
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T02/T02-03-05.png",
+     "caption": "Role switcher showing both profiles and their verification status"
+    }
+   ],
+   "level": "E2E"
+  },
+  {
+   "id": "T02-E2E-02",
+   "name": "Wrong OTP shows a clear error",
+   "task": "T02",
+   "result": "pass",
+   "duration": 1.64,
+   "detail": "",
+   "shots": [
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T02/T02-04-01.png",
+     "caption": "Wrong code: friendly error toast"
+    }
+   ],
+   "level": "E2E"
+  },
+  {
+   "id": "T02-E2E-03",
+   "name": "Participant role requires adult confirmation",
+   "task": "T02",
+   "result": "pass",
+   "duration": 1.93,
+   "detail": "",
+   "shots": [
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T02/T02-05-01.png",
+     "caption": "Participant role: Continue disabled until 18+ is confirmed"
+    }
+   ],
+   "level": "E2E"
+  }
+ ],
+ "summary": {
+  "Static": {
+   "pass": 3,
+   "fail": 0,
+   "skip": 0
+  },
+  "Unit": {
+   "pass": 6,
+   "fail": 0,
+   "skip": 0
+  },
+  "Regression": {
+   "pass": 7,
+   "fail": 0,
+   "skip": 0
+  },
+  "Integration": {
+   "pass": 12,
+   "fail": 0,
+   "skip": 0
+  },
+  "E2E regression": {
+   "pass": 2,
+   "fail": 0,
+   "skip": 0
+  },
+  "E2E": {
+   "pass": 3,
+   "fail": 0,
+   "skip": 0
+  }
+ },
+ "passed": true
+}

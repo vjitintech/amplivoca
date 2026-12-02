@@ -1,0 +1,122 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
+import { Logo } from "@/components/brand";
+import { useSession } from "@/components/providers";
+import { activeProfile, setSession } from "@/lib/api";
+import { cx, StatusBadge } from "@/components/ui";
+
+const ROLE_LABEL: Record<string, string> = { business: "Business", creator: "Creator", lead: "Campaign lead", participant: "Participant", admin: "Admin" };
+
+const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }[]> = {
+  business: [
+    { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
+    { href: "/creators", label: "Find creators", icon: <Search /> },
+    { href: "/briefs", label: "Briefs", icon: <Megaphone /> },
+    { href: "/campaigns", label: "Campaigns", icon: <Users /> },
+    { href: "/deals", label: "Deal Room", icon: <Handshake /> },
+    { href: "/organisation", label: "Organisation", icon: <Briefcase /> },
+  ],
+  creator: [
+    { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
+    { href: "/profile", label: "My profile", icon: <UserCircle2 /> },
+    { href: "/invitations", label: "Invitations", icon: <Inbox /> },
+    { href: "/deals", label: "Deal Room", icon: <Handshake /> },
+  ],
+  lead: [
+    { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
+    { href: "/profile", label: "Lead profile", icon: <UserCircle2 /> },
+    { href: "/campaigns", label: "Open campaigns", icon: <Megaphone /> },
+    { href: "/deals", label: "Deal Room", icon: <Handshake /> },
+  ],
+  participant: [
+    { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
+    { href: "/profile", label: "My details", icon: <UserCircle2 /> },
+    { href: "/tasks", label: "Tasks", icon: <ClipboardList /> },
+  ],
+  admin: [
+    { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
+    { href: "/admin", label: "Verification", icon: <Shield /> },
+    { href: "/admin/disputes", label: "Disputes", icon: <Sparkles /> },
+    { href: "/admin/ledger", label: "Ledger", icon: <BarChart3 /> },
+  ],
+};
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { session, ready } = useSession();
+  const router = useRouter();
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (ready && !session) router.replace("/login");
+  }, [ready, session, router]);
+  if (!ready || !session) return <div className="grid min-h-screen place-items-center"><div className="skeleton h-10 w-40" /></div>;
+
+  const active = activeProfile(session);
+  const role = active?.role ?? "none";
+  const nav = NAV[role] ?? [{ href: "/onboarding", label: "Choose a role", icon: <Sparkles /> }];
+
+  function switchTo(id: string) {
+    setSession({ ...session!, active_profile: id });
+    setOpen(false);
+    router.push("/dashboard");
+  }
+
+  return (
+    <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[264px_1fr]">
+      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-white px-4 py-5 lg:flex">
+        <Logo className="px-2" />
+        <div className="relative mt-6">
+          <button data-testid="role-switcher" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-canvas px-3 py-2.5 text-left transition hover:border-brand-300">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-coral-500 font-display text-[14px] font-bold text-white">{session.account.display_name.slice(0, 1).toUpperCase()}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-semibold">{session.account.display_name}</span>
+              <span className="block text-[12px] text-muted">{ROLE_LABEL[role] ?? "No role yet"}</span>
+            </span>
+            <ChevronDown className="h-4 w-4 text-muted" />
+          </button>
+          {open && (
+            <div className="absolute left-0 right-0 z-20 mt-2 rounded-2xl border border-line bg-white p-1.5 shadow-[var(--shadow-lift)] animate-rise">
+              {session.profiles.map((p) => (
+                <button key={p.id} onClick={() => switchTo(p.id)} className={cx("flex w-full items-center justify-between rounded-xl px-3 py-2 text-[14px] hover:bg-canvas", p.id === active?.id && "bg-brand-50")}>
+                  <span>{ROLE_LABEL[p.role]}</span>
+                  <StatusBadge status={p.verification_status} />
+                </button>
+              ))}
+              <Link href="/onboarding" className="block rounded-xl px-3 py-2 text-[13.5px] font-medium text-brand-700 hover:bg-canvas">+ Add another role</Link>
+            </div>
+          )}
+        </div>
+        <nav className="mt-6 flex-1 space-y-1">
+          {nav.map((n) => {
+            const on = path === n.href || (n.href !== "/dashboard" && path.startsWith(n.href));
+            return (
+              <Link key={n.href} href={n.href} className={cx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition [&>svg]:h-[18px] [&>svg]:w-[18px]", on ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-canvas hover:text-ink")}>
+                {n.icon}
+                {n.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <button onClick={() => { setSession(null); router.push("/"); }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium text-slate-500 hover:bg-canvas hover:text-ink">
+          <LogOut className="h-[18px] w-[18px]" /> Sign out
+        </button>
+      </aside>
+      <div className="min-w-0">
+        <header className="glass sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line px-5 lg:hidden">
+          <Logo />
+          <button onClick={() => setOpen((o) => !o)} className="text-[13px] font-medium text-muted">{ROLE_LABEL[role] ?? "Menu"}</button>
+        </header>
+        <nav className="flex gap-1 overflow-x-auto border-b border-line bg-white px-3 py-2 lg:hidden">
+          {nav.map((n) => (
+            <Link key={n.href} href={n.href} className={cx("whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium", path === n.href ? "bg-brand-50 text-brand-700" : "text-slate-600")}>{n.label}</Link>
+          ))}
+        </nav>
+        <main className="mx-auto max-w-6xl px-5 py-8 lg:px-10 lg:py-10 animate-rise">{children}</main>
+      </div>
+    </div>
+  );
+}

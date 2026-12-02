@@ -1,3 +1,4 @@
+mod auth;
 mod error;
 mod realtime;
 mod routes;
@@ -7,7 +8,7 @@ use std::{net::SocketAddr, sync::Arc};
 
 use axum::{
     http::{header, HeaderValue, Method},
-    routing::get,
+    routing::{get, post},
     Router,
 };
 use sqlx::postgres::PgPoolOptions;
@@ -18,7 +19,16 @@ use state::{AppState, Config};
 pub fn router(state: AppState) -> Router {
     let api = Router::new()
         .route("/health", get(routes::health::health))
-        .route("/fees/preview", get(routes::health::fee_preview));
+        .route("/fees/preview", get(routes::health::fee_preview))
+        .route("/auth/otp/request", post(routes::identity::otp_request))
+        .route("/auth/otp/verify", post(routes::identity::otp_verify))
+        .route("/auth/refresh", post(routes::identity::refresh))
+        .route(
+            "/me",
+            get(routes::identity::me).put(routes::identity::rename),
+        )
+        .route("/me/active", get(routes::identity::active))
+        .route("/me/profiles", post(routes::identity::add_profile));
 
     let cors = CorsLayer::new()
         .allow_origin([
@@ -64,6 +74,9 @@ async fn main() -> anyhow_free::Result {
         cfg: Arc::new(Config::from_env()),
         hub: Default::default(),
     };
+    routes::identity::seed_dev(&state)
+        .await
+        .map_err(|e| e.to_string())?;
     let addr: SocketAddr = std::env::var("BIND")
         .unwrap_or_else(|_| "127.0.0.1:8080".into())
         .parse()?;

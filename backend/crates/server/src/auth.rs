@@ -1,0 +1,143 @@
+//! Authentication: JWT access tokens + role-profile context extractor.
+use axum::{extract::FromRequestParts, http::request::Parts};
+use chrono::Utc;
+use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use uuid::Uuid;
+
+use crate::{error::AppError, state::AppState};
+
+pub const ACCESS_TTL_SECS: i64 = 15 * 60;
+pub const REFRESH_TTL_DAYS: i64 = 30;
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Claims {
+    pub sub: Uuid,
+    pub iat: i64,
+    pub exp: i64,
+}
+
+pub fn issue_access(secret: &str, account: Uuid) -> Result<String, AppError> {
+    let now = Utc::now().timestamp();
+    let c = Claims {
+        sub: account,
+        iat: now,
+        exp: now + ACCESS_TTL_SECS,
+    };
+    encode(
+        &Header::default(),
+        &c,
+        &EncodingKey::from_secret(secret.as_bytes()),
+    )
+    .map_err(|e| AppError::Internal(e.to_string()))
+}
+
+pub fn sha256_hex(s: &str) -> String {
+    hex::encode(Sha256::digest(s.as_bytes()))
+}
+
+/// An authenticated account (no role required).
+#[derive(Debug, Clone)]
+pub struct Authed {
+    pub account_id: Uuid,
+}
+
+/// An authenticated account acting as one of its role profiles (header `x-role-profile`).
+#[derive(Debug, Clone)]
+pub struct AuthCtx {
+    pub account_id: Uuid,
+    pub profile_id: Uuid,
+    pub role: String,
+    pub verification: String,
+}
+
+#[allow(dead_code)] // TEMP(T2): role guards are used from T3 onward
+impl AuthCtx {
+    pub fn require(&self, roles: &[&str]) -> Result<(), AppError> {
+        if roles.contains(&self.role.as_str()) {
+            Ok(())
+        } else {
+            Err(AppError::Forbidden(format!(
+                "This action needs one of these roles: {}.",
+                roles.join(", ")
+            )))
+        }
+    }
+    pub fn require_approved(&self) -> Result<(), AppError> {
+        if self.verification == "approved" {
+            Ok(())
+        } else {
+            Err(AppError::Forbidden(
+                "Your profile must be verified before you can do this.".into(),
+            ))
+        }
+    }
+}
+
+fn bearer(parts: &Parts) -> Option<&str> {
+    parts
+        .headers
+        .get("authorization")?
+        .to_str()
+        .ok()?
+        .strip_prefix("Bearer ")
+}
+
+impl FromRequestParts<AppState> for Authed {
+    type Rejection = AppError;
+    async fn from_request_parts(parts: &mut Parts, st: &AppState) -> Result<Self, Self::Rejection> {
+        let token = bearer(parts).ok_or(AppError::Unauthorized)?;
+        let data = decode::<Claims>(
+            token,
+            &DecodingKey::from_secret(st.cfg.jwt_secret.as_bytes()),
+            &Validation::default(),
+        )
+        .map_err(|_| AppError::Unauthorized)?;
+        let status: Option<String> = sqlx::query_scalar("SELECT status FROM account WHERE id = $1")
+            .bind(data.claims.sub)
+            .fetch_optional(&st.db)
+            .await?;
+        match status.as_deref() {
+            Some("active") => Ok(Authed {
+                account_id: data.claims.sub,
+            }),
+            Some(_) => Err(AppError::Forbidden("This account is suspended.".into())),
+            None => Err(AppError::Unauthorized),
+        }
+    }
+}
+
+impl FromRequestParts<AppState> for AuthCtx {
+    type Rejection = AppError;
+    async fn from_request_parts(parts: &mut Parts, st: &AppState) -> Result<Self, Self::Rejection> {
+        let a = Authed::from_request_parts(parts, st).await?;
+        let pid = parts
+            .headers
+            .get("x-role-profile")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| Uuid::parse_str(v).ok())
+            .ok_or_else(|| {
+                AppError::BadRequest("Choose an active role (x-role-profile header).".into())
+            })?;
+        let row: Option<(String, String)> = sqlx::query_as(
+            "SELECT role, verification_status FROM role_profile WHERE id = $1 AND account_id = $2",
+        )
+        .bind(pid)
+        .bind(a.account_id)
+        .fetch_optional(&st.db)
+        .await?;
+        let (role, verification) = row.ok_or_else(|| {
+            AppError::Forbidden("That role profile does not belong to you.".into())
+        })?;
+        if verification == "suspended" {
+            return Err(AppError::Forbidden("This profile is suspended.".into()));
+        }
+        Ok(AuthCtx {
+            account_id: a.account_id,
+            profile_id: pid,
+            role,
+            verification,
+        })
+    }
+}

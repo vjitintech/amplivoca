@@ -6,7 +6,6 @@ use axum::{
 use serde_json::json;
 
 #[derive(Debug, thiserror::Error)]
-#[allow(dead_code)] // TEMP(T1): variants are used from T2 onward
 pub enum AppError {
     #[error("{0}")]
     BadRequest(String),

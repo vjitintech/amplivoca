@@ -66,6 +66,55 @@ def t01_mobile(page, s):
     s.snap("Landing page on mobile (390×844)")
 
 
+# ---------------- T02 ----------------
+@journey("T02", "New user signs in with OTP, picks roles and lands on dashboard")
+def t02_signup(page, s):
+    page.goto(f"{WEB}/login")
+    s.snap("Sign-in step 1: mobile number")
+    page.get_by_label("Mobile number").fill(phone())
+    page.get_by_role("button", name="Send code").click()
+    expect(page.get_by_test_id("dev-code")).to_be_visible()
+    code = page.get_by_test_id("dev-code").inner_text().strip()
+    page.get_by_label("6-digit code").fill(code)
+    page.get_by_label("Your name").fill("Priya Sharma")
+    s.snap("Sign-in step 2: one-time code (development mode shows the code)")
+    page.get_by_role("button", name="Verify and continue").click()
+    expect(page).to_have_url(f"{WEB}/onboarding")
+    page.get_by_test_id("role-business").click()
+    page.get_by_test_id("role-creator").click()
+    s.snap("Onboarding: Business and Creator roles selected")
+    page.get_by_role("button", name="Continue").click()
+    expect(page).to_have_url(f"{WEB}/dashboard")
+    expect(page.get_by_test_id("roles-card")).to_contain_text("business")
+    expect(page.get_by_test_id("roles-card")).to_contain_text("creator")
+    s.snap("Dashboard with role-aware setup checklist")
+    page.get_by_test_id("role-switcher").click()
+    s.snap("Role switcher showing both profiles and their verification status")
+
+
+@journey("T02", "Wrong OTP shows a clear error")
+def t02_wrong_code(page, s):
+    page.goto(f"{WEB}/login")
+    page.get_by_label("Mobile number").fill(phone())
+    page.get_by_role("button", name="Send code").click()
+    page.get_by_label("6-digit code").fill("000000")
+    page.get_by_role("button", name="Verify and continue").click()
+    expect(page.get_by_role("status")).to_contain_text("not correct")
+    s.snap("Wrong code: friendly error toast")
+
+
+@journey("T02", "Participant role requires adult confirmation")
+def t02_adult(page, s):
+    ui_login(page, phone(), "Ravi Kumar")
+    expect(page).to_have_url(f"{WEB}/onboarding")
+    page.get_by_test_id("role-participant").click()
+    expect(page.get_by_role("button", name="Continue")).to_be_disabled()
+    s.snap("Participant role: Continue disabled until 18+ is confirmed")
+    page.get_by_test_id("adult-confirm").check()
+    page.get_by_role("button", name="Continue").click()
+    expect(page).to_have_url(f"{WEB}/dashboard")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])
