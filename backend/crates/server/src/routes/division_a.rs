@@ -331,3 +331,150 @@ pub async fn brief_matches(
                     "disclaimer": "Match scores are a decision aid based on profile data. They are not a guarantee of reach or results." }),
     ))
 }
+
+// ---------------- T07: invitations ----------------
+
+#[derive(Deserialize)]
+pub struct InviteReq {
+    pub creator_profile: Uuid,
+    #[serde(default)]
+    pub message: String,
+}
+
+pub async fn invite(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(id): Path<Uuid>,
+    Json(r): Json<InviteReq>,
+) -> AppResult<Json<Value>> {
+    ctx.require(&["business"])?;
+    ctx.require_approved()?;
+    let b = load_brief(&st, id).await?;
+    if b.1 != ctx.profile_id {
+        return Err(AppError::NotFound);
+    }
+    if b.12 != "open" {
+        return Err(AppError::Conflict("This brief is closed.".into()));
+    }
+    let eligible: Option<String> = sqlx::query_scalar(
+        "SELECT rp.verification_status FROM creator_profile c JOIN role_profile rp ON rp.id = c.profile_id WHERE c.profile_id = $1 AND c.available",
+    )
+    .bind(r.creator_profile)
+    .fetch_optional(&st.db)
+    .await?;
+    match eligible.as_deref() {
+        Some("pending") | Some("approved") => {}
+        Some(_) => {
+            return Err(AppError::Conflict(
+                "This creator cannot receive invitations right now.".into(),
+            ))
+        }
+        None => return Err(AppError::NotFound),
+    }
+    if r.message.len() > 1000 {
+        return Err(AppError::Unprocessable(
+            "Message must be 1,000 characters or fewer.".into(),
+        ));
+    }
+    let inv = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO invitation (id, brief_id, creator_profile, message) VALUES ($1,$2,$3,$4)",
+    )
+    .bind(inv)
+    .bind(id)
+    .bind(r.creator_profile)
+    .bind(r.message.trim())
+    .execute(&st.db)
+    .await
+    .map_err(|e| match AppError::from(e) {
+        AppError::Conflict(_) => {
+            AppError::Conflict("You have already invited this creator to this brief.".into())
+        }
+        o => o,
+    })?;
+    st.hub.publish(
+        r.creator_profile,
+        "invitation.received",
+        json!({ "invitation_id": inv, "brief_id": id, "title": b.2 }),
+    );
+    Ok(Json(json!({ "id": inv, "status": "sent" })))
+}
+
+pub async fn my_invitations(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Json<Value>> {
+    ctx.require(&["creator"])?;
+    let rows: Vec<(Uuid, String, String, chrono::DateTime<chrono::Utc>, Uuid, String, String, String, Vec<String>, i64, i64, Option<String>, String, Option<Uuid>)> = sqlx::query_as(
+        "SELECT i.id, i.status, i.message, i.created_at, b.id, b.title, b.objective, b.category, b.platforms, b.budget_min, b.budget_max,
+                o.legal_name, a.display_name, d.id
+         FROM invitation i JOIN brief b ON b.id = i.brief_id
+         JOIN role_profile rp ON rp.id = b.owner_profile JOIN account a ON a.id = rp.account_id
+         LEFT JOIN organisation o ON o.owner_profile = b.owner_profile
+         LEFT JOIN deal d ON d.source_id = i.id
+         WHERE i.creator_profile = $1 ORDER BY i.created_at DESC",
+    )
+    .bind(ctx.profile_id)
+    .fetch_all(&st.db)
+    .await?;
+    Ok(Json(
+        json!({ "items": rows.into_iter().map(|(id, status, msg, at, bid, title, obj, cat, plats, bmin, bmax, org, owner, deal)| json!({
+        "id": id, "status": status, "message": msg, "created_at": at, "deal_id": deal,
+        "brief": { "id": bid, "title": title, "objective": obj, "category": cat, "platforms": plats, "budget_min": bmin, "budget_max": bmax },
+        "from": org.unwrap_or(owner)
+    })).collect::<Vec<_>>() }),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct RespondReq {
+    pub accept: bool,
+}
+
+pub async fn respond(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(id): Path<Uuid>,
+    Json(r): Json<RespondReq>,
+) -> AppResult<Json<Value>> {
+    ctx.require(&["creator"])?;
+    let mut tx = st.db.begin().await?;
+    let row: Option<(String, Uuid, Uuid)> = sqlx::query_as(
+        "SELECT i.status, b.owner_profile, b.id FROM invitation i JOIN brief b ON b.id = i.brief_id WHERE i.id = $1 AND i.creator_profile = $2 FOR UPDATE OF i",
+    )
+    .bind(id)
+    .bind(ctx.profile_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let (status, owner, brief) = row.ok_or(AppError::NotFound)?;
+    if status != "sent" {
+        return Err(AppError::Conflict(format!(
+            "This invitation is already {status}."
+        )));
+    }
+    let next = if r.accept { "accepted" } else { "declined" };
+    sqlx::query("UPDATE invitation SET status = $2 WHERE id = $1")
+        .bind(id)
+        .bind(next)
+        .execute(&mut *tx)
+        .await?;
+    let mut deal_id = None;
+    if r.accept {
+        // Chat and negotiation open only after the creator accepts.
+        let d = Uuid::now_v7();
+        sqlx::query("INSERT INTO deal (id, division, source_id, owner_profile, provider_profile) VALUES ($1,'a',$2,$3,$4)")
+            .bind(d)
+            .bind(id)
+            .bind(owner)
+            .bind(ctx.profile_id)
+            .execute(&mut *tx)
+            .await?;
+        deal_id = Some(d);
+    }
+    tx.commit().await?;
+    st.hub.publish(
+        owner,
+        "invitation.responded",
+        json!({ "invitation_id": id, "brief_id": brief, "status": next, "deal_id": deal_id }),
+    );
+    Ok(Json(
+        json!({ "id": id, "status": next, "deal_id": deal_id }),
+    ))
+}

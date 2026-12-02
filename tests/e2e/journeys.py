@@ -129,7 +129,7 @@ def onboard(page, roles, name="Test User", adult=False):
 
 @journey("T03", "Creator builds profile with suggested tags and adds social accounts")
 def t03_creator(page, s):
-    onboard(page, ["creator"], "Kiran Varma")
+    onboard(page, ["creator"], "Arjun Teja")
     page.goto(f"{WEB}/profile")
     page.get_by_label("About you and your content").fill("I review budget smartphones and gadgets, and teach coding in Telugu for college students.")
     page.get_by_role("button", name="Suggest tags").click()
@@ -392,6 +392,39 @@ def t06_matches(page, s):
     expect(rows.first.get_by_test_id("factors")).to_be_visible()
     page.wait_for_timeout(800)
     s.snap("'Why this match' expanded: six weighted factors")
+
+
+# ---------------- T07 ----------------
+@journey("T07", "Business invites a creator; creator accepts and a deal opens")
+def t07_invite(page, s):
+    seed_creators()
+    b = api_business("Vijay Kumar", "Endoxous Learning Pvt Ltd")
+    brief = api_brief(b)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/briefs/{brief['id']}")
+    row = page.get_by_test_id("match-row").filter(has_text="Kiran Varma").first
+    row.get_by_role("button", name="Invite").click()
+    row.get_by_label("Message to Kiran Varma").fill("Hi Kiran — we loved your Telugu tech reels. Would you create 2 reels for our app launch?")
+    s.snap("Invite with a short message (chat opens only after acceptance)")
+    row.get_by_role("button", name="Send invitation").click()
+    expect(row).to_contain_text("Sent")
+    expect(page.get_by_test_id("invite-count")).to_contain_text("1 invited")
+    s.snap("Invitation sent: status shown on the match")
+    kiran = SEEDED["list"][0]
+    ctx2 = page.context.browser.new_context(viewport={"width": 1440, "height": 900})
+    cp = ctx2.new_page()
+    cp.set_default_timeout(15000)
+    browser_as(cp, kiran, "creator")
+    cp.goto(f"{WEB}/invitations")
+    card = cp.get_by_test_id("invitations").locator("div.p-6", has_text="Launch reels").first
+    expect(card).to_contain_text("Endoxous Learning Pvt Ltd")
+    s.page = cp
+    s.snap("Creator inbox: invitation with brand, budget and message")
+    card.get_by_role("button", name="Accept").click()
+    expect(cp.get_by_test_id("deal-placeholder")).to_be_visible()
+    s.snap("Accepted: deal created")
+    s.page = page
+    ctx2.close()
 
 
 def main():
