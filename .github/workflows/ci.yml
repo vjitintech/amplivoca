@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (Rust) + API integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: ubgm_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres@localhost:5432/ubgm_test
+      APP_ENV: dev
+      RATE_LIMIT_PER_MIN: "1000000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - name: Format
+        working-directory: backend
+        run: cargo fmt --all -- --check
+      - name: Lint
+        working-directory: backend
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Unit tests
+        working-directory: backend
+        run: cargo test --workspace
+      - name: Build API
+        working-directory: backend
+        run: cargo build -p server
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Start API
+        working-directory: backend
+        run: |
+          BIND=127.0.0.1:8080 ./target/debug/server > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/api/v1/health && break; sleep 1; done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: API integration and regression tests
+        run: |
+          pip install httpx pytest websockets
+          API=http://127.0.0.1:8080/api/v1 pytest -q tests/api
+      - name: API log on failure
+        if: failure()
+        run: cat /tmp/api.log
+
+  frontend:
+    name: Frontend (Next.js) type-check and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
