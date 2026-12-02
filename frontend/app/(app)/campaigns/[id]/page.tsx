@@ -18,7 +18,8 @@ export default function CampaignDetail({ params }: { params: Promise<{ id: strin
   if (q.isLoading) return <Skeleton className="h-96" />;
   const c = q.data;
   const isOwner = role === "business" && c.owner_profile === activeProfile(session)?.id;
-  const tabs = isOwner ? ["overview", "leads", "participants", "report"] : ["overview"];
+  const isLead = role === "lead" && c.lead_profile === activeProfile(session)?.id;
+  const tabs = isOwner ? ["overview", "leads", "participants", "report"] : isLead ? ["overview", "participants"] : ["overview"];
   return (
     <div>
       <PageHeader title={c.title} subtitle={c.objective} actions={<><Badge tone="coral">{KIND_LABEL[c.kind]}</Badge><StatusBadge status={c.status} /></>} />

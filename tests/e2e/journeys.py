@@ -644,6 +644,80 @@ def t12_campaign(page, s):
     s.snap("Lead selected: agreement opens in the Deal Room")
 
 
+# ---------------- T13 ----------------
+def api_recruiting(target=50):
+    b = api_business("Vijay Kumar", "Endoxous Learning Pvt Ltd")
+    bp = b["pids"]["business"]
+    c = api_call(b, "POST", "/campaigns", {"title": "Usability test of our Telugu learning app", "objective": "Find where first-time learners in Telangana get stuck during sign-up and lesson 1.",
+        "kind": "app_testing", "cities": ["hyderabad", "warangal"], "task_spec": "Install the app, complete lesson 1, then answer a short survey about the experience.",
+        "evidence_spec": "Lesson-complete screenshot", "completion_rule": "Installed, completed lesson 1 and submitted the survey", "target_participants": target,
+        "incentive_per_participant": 20_000, "lead_fee": 1_500_000, "starts_on": datetime.date.today().isoformat(), "ends_on": (datetime.date.today() + datetime.timedelta(days=21)).isoformat()}, bp)
+    api_call(b, "POST", f"/campaigns/{c['id']}/publish", {}, bp)
+    lead = api_lead()
+    api_call(lead, "POST", f"/campaigns/{c['id']}/applications", {"plan": "Recruit through 3 engineering-college coding clubs; I verify every screenshot.", "proposed_fee": 1_500_000}, lead["pids"]["lead"])
+    app = api_call(b, "GET", f"/campaigns/{c['id']}/applications", profile=bp)["items"][0]
+    deal = api_call(b, "POST", f"/applications/{app['id']}/select", {}, bp)["deal_id"]
+    offer = api_call(b, "GET", f"/deals/{deal}", profile=bp)["offers"][0]
+    api_call(b, "POST", f"/offers/{offer['id']}/accept", {"deliverables": "Recruit and verify participants"}, bp)
+    return b, lead, c["id"]
+
+
+def api_participant(name, city="hyderabad"):
+    d = api_user(name, ["participant"])
+    api_call(d, "PUT", "/participants/me", {"city": city, "languages": ["telugu"], "devices": ["android"], "is_adult": True}, d["pids"]["participant"])
+    return d
+
+
+@journey("T13", "Owner funds incentives; participant consents and gives honest feedback; lead verifies and pays")
+def t13_participants(page, s):
+    b, lead, cid = api_recruiting()
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/campaigns/{cid}")
+    page.get_by_role("button", name="participants").click()
+    s.snap("Fund the participant incentive pool: incentive + fee + GST per participant")
+    page.get_by_role("button", name="Fund ₹").click()
+    expect(page.get_by_text("No participants yet")).to_be_visible()
+    ravi = api_participant("Ravi Kumar")
+    ctx2 = page.context.browser.new_context(viewport={"width": 1440, "height": 900})
+    pp = ctx2.new_page()
+    pp.set_default_timeout(15000)
+    browser_as(pp, ravi, "participant")
+    pp.goto(f"{WEB}/tasks")
+    s.page = pp
+    expect(pp.get_by_test_id("tasks")).to_contain_text("₹200")
+    s.snap("Participant task list: earnings shown up front")
+    pp.get_by_role("button", name="Join this task").click()
+    expect(pp.get_by_test_id("consent")).to_be_visible()
+    s.snap("Informed consent: what is collected, who sees it, paid for completion not praise")
+    pp.get_by_role("button", name="I agree — start task").click()
+    pp.get_by_role("button", name="Rate 3").click()
+    pp.get_by_label("What worked well?").fill("Lessons are short and the Telugu explanations are clear.")
+    pp.get_by_label("What should be improved?").fill("OTP took two minutes to arrive and the sign-up form asks for too much.")
+    pp.get_by_label("Evidence").fill("Screenshot of 'Lesson 1 complete' screen, 18 Dec 7:42 pm")
+    s.snap("Honest, mixed feedback — paid the same as positive feedback")
+    pp.get_by_role("button", name="Submit feedback").click()
+    expect(pp.get_by_test_id("tasks")).to_contain_text("Waiting for verification")
+    for n, (w, i) in enumerate([("Clear Telugu audio", "OTP was slow to arrive"), ("Nice lesson pacing", "Sign-up OTP failed once")]):
+        x = api_participant(["Lakshmi Devi", "Imran Shaikh"][n])
+        pid = api_call(x, "POST", f"/campaigns/{cid}/participations", {"device_fingerprint": uuid.uuid4().hex}, x["pids"]["participant"])["id"]
+        api_call(x, "POST", f"/participations/{pid}/consent", {}, x["pids"]["participant"])
+        api_call(x, "POST", f"/participations/{pid}/submit", {"rating": 4 - n, "what_worked": w, "what_to_improve": i, "evidence": f"Lesson-complete screenshot #{n}"}, x["pids"]["participant"])
+    ctx3 = page.context.browser.new_context(viewport={"width": 1440, "height": 900})
+    lp = ctx3.new_page()
+    lp.set_default_timeout(15000)
+    browser_as(lp, lead, "lead")
+    lp.goto(f"{WEB}/campaigns/{cid}")
+    lp.get_by_role("button", name="participants").click()
+    expect(lp.get_by_test_id("participants")).to_contain_text("Ravi Kumar")
+    s.page = lp
+    s.snap("Lead reviews submissions (names and answers only — no phone numbers)")
+    lp.get_by_test_id("participants").locator("div.p-4", has_text="Ravi Kumar").get_by_role("button", name="Verify & pay").click()
+    expect(lp.get_by_test_id("participants").locator("div.p-4", has_text="Ravi Kumar")).to_contain_text("Paid")
+    s.snap("Verified: ₹200 incentive paid from the funded pool")
+    s.page = page
+    ctx2.close(); ctx3.close()
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

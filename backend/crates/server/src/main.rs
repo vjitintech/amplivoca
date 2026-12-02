@@ -89,6 +89,12 @@ pub fn router(state: AppState) -> Router {
         .route("/campaigns/{id}/publish", post(routes::division_b::publish))
         .route("/campaigns/{id}/applications", post(routes::division_b::apply).get(routes::division_b::applications))
         .route("/applications/{id}/select", post(routes::division_b::select_lead))
+        .route("/campaigns/{id}/fund-incentives", post(routes::division_b::fund_incentives))
+        .route("/tasks", get(routes::division_b::my_tasks))
+        .route("/campaigns/{id}/participations", post(routes::division_b::enrol).get(routes::division_b::participants))
+        .route("/participations/{id}/consent", post(routes::division_b::consent))
+        .route("/participations/{id}/submit", post(routes::division_b::submit))
+        .route("/participations/{id}/verify", post(routes::division_b::verify_participation))
         // @routes-end
         ;
 

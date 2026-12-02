@@ -451,3 +451,380 @@ pub async fn select_lead(
         json!({ "campaign_id": cid, "status": next, "deal_id": deal }),
     ))
 }
+
+// ---------------- T13: participants, fraud controls, incentives ----------------
+
+use crate::auth::sha256_hex;
+use crate::routes::payments::post as post_ledger;
+use domain::campaign::participation_next;
+use domain::ledger::Line;
+
+fn per_participant(c: &CampaignRow) -> (i64, i64, i64) {
+    let fee = c.incentive_per_participant * c.platform_fee_bps as i64 / 10_000;
+    let gst = fee * shared_kernel::GST_BPS / 10_000;
+    (c.incentive_per_participant, fee, gst)
+}
+
+fn line(a: &str, d: i64, c: i64) -> Line {
+    Line {
+        account: a.to_string(),
+        debit: d,
+        credit: c,
+    }
+}
+
+/// Owner funds the participant-incentive pool (incentives + fee + GST per participant) once the lead's terms are agreed.
+pub async fn fund_incentives(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<Value>> {
+    let mut tx = st.db.begin().await?;
+    let c: CampaignRow = sqlx::query_as(&format!(
+        "SELECT {COLS} FROM campaign WHERE id = $1 FOR UPDATE"
+    ))
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?;
+    owner_of(&c, &ctx)?;
+    let deal: Option<String> =
+        sqlx::query_scalar("SELECT status FROM deal WHERE division = 'b' AND source_id = $1")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if matches!(deal.as_deref(), None | Some("negotiating")) {
+        return Err(AppError::Conflict(
+            "Agree the lead's terms in the Deal Room before funding incentives.".into(),
+        ));
+    }
+    let next = campaign_next(&c.status, "fund_incentives")?;
+    let (inc, fee, gst) = per_participant(&c);
+    let total = (inc + fee + gst) * c.target_participants as i64;
+    let escrow = format!("escrow:campaign:{id}");
+    post_ledger(
+        &mut tx,
+        "fund",
+        &format!("campaign:{id}"),
+        &format!("fund-pool:{id}"),
+        &[line("partner:clearing", total, 0), line(&escrow, 0, total)],
+    )
+    .await?;
+    sqlx::query("UPDATE campaign SET status = $2 WHERE id = $1")
+        .bind(id)
+        .bind(next)
+        .execute(&mut *tx)
+        .await?;
+    audit::record(
+        &mut tx,
+        Some(ctx.account_id),
+        "campaign.pool_funded",
+        &format!("campaign:{id}"),
+        json!({ "total": total }),
+    )
+    .await?;
+    tx.commit().await?;
+    campaign_json(&st, id).await.map(Json)
+}
+
+pub async fn my_tasks(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Json<Value>> {
+    ctx.require(&["participant"])?;
+    let city: Option<String> =
+        sqlx::query_scalar("SELECT city FROM participant_profile WHERE profile_id = $1")
+            .bind(ctx.profile_id)
+            .fetch_optional(&st.db)
+            .await?
+            .flatten();
+    let rows: Vec<CampaignRow> = sqlx::query_as(&format!(
+        "SELECT {COLS} FROM campaign c WHERE (status IN ('recruiting','live') AND ($1::text IS NULL OR $1 = ANY(cities) OR 'online' = ANY(cities)))
+            OR EXISTS (SELECT 1 FROM participation p WHERE p.campaign_id = c.id AND p.participant_profile = $2)
+         ORDER BY created_at DESC LIMIT 50"
+    ))
+    .bind(&city)
+    .bind(ctx.profile_id)
+    .fetch_all(&st.db)
+    .await?;
+    let mut items = vec![];
+    for c in &rows {
+        let mine: Option<(Uuid, String)> = sqlx::query_as("SELECT id, status FROM participation WHERE campaign_id = $1 AND participant_profile = $2").bind(c.id).bind(ctx.profile_id).fetch_optional(&st.db).await?;
+        let taken: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM participation WHERE campaign_id = $1 AND status <> 'rejected'",
+        )
+        .bind(c.id)
+        .fetch_one(&st.db)
+        .await?;
+        let (owner, org): (String, Option<String>) = sqlx::query_as(
+            "SELECT a.display_name, o.legal_name FROM role_profile rp JOIN account a ON a.id = rp.account_id LEFT JOIN organisation o ON o.owner_profile = rp.id WHERE rp.id = $1",
+        )
+        .bind(c.owner_profile)
+        .fetch_one(&st.db)
+        .await?;
+        items.push(json!({ "campaign_id": c.id, "title": c.title, "kind": c.kind, "objective": c.objective, "task_spec": c.task_spec, "evidence_spec": c.evidence_spec,
+            "incentive": c.incentive_per_participant, "cities": c.cities, "ends_on": c.ends_on, "from": org.unwrap_or(owner),
+            "spots_left": (c.target_participants as i64 - taken).max(0), "participation": mine.map(|(pid, s)| json!({ "id": pid, "status": s })) }));
+    }
+    Ok(Json(json!({ "items": items })))
+}
+
+#[derive(Deserialize)]
+pub struct EnrolReq {
+    pub device_fingerprint: String,
+}
+
+pub async fn enrol(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(id): Path<Uuid>,
+    Json(r): Json<EnrolReq>,
+) -> AppResult<Json<Value>> {
+    ctx.require(&["participant"])?;
+    let adult: Option<bool> =
+        sqlx::query_scalar("SELECT is_adult FROM participant_profile WHERE profile_id = $1")
+            .bind(ctx.profile_id)
+            .fetch_optional(&st.db)
+            .await?;
+    if adult != Some(true) {
+        return Err(AppError::Forbidden(
+            "Complete your participant details (18+ only) before joining tasks.".into(),
+        ));
+    }
+    let mut tx = st.db.begin().await?;
+    let c: CampaignRow = sqlx::query_as(&format!(
+        "SELECT {COLS} FROM campaign WHERE id = $1 FOR UPDATE"
+    ))
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if !matches!(c.status.as_str(), "recruiting" | "live") {
+        return Err(AppError::Conflict(
+            "This campaign is not recruiting.".into(),
+        ));
+    }
+    let taken: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM participation WHERE campaign_id = $1 AND status <> 'rejected'",
+    )
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if taken >= c.target_participants as i64 {
+        return Err(AppError::Conflict(
+            "All places in this campaign are taken.".into(),
+        ));
+    }
+    let fp = sha256_hex(r.device_fingerprint.trim());
+    let dup_device: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM participation WHERE campaign_id = $1 AND device_fingerprint = $2)").bind(id).bind(&fp).fetch_one(&mut *tx).await?;
+    let pid = Uuid::now_v7();
+    let status = if dup_device { "flagged" } else { "enrolled" };
+    sqlx::query("INSERT INTO participation (id, campaign_id, participant_profile, device_fingerprint, status) VALUES ($1,$2,$3,$4,$5)")
+        .bind(pid)
+        .bind(id)
+        .bind(ctx.profile_id)
+        .bind(&fp)
+        .bind(status)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| match AppError::from(e) {
+            AppError::Conflict(_) => AppError::Conflict("You have already joined this campaign.".into()),
+            o => o,
+        })?;
+    tx.commit().await?;
+    Ok(Json(
+        json!({ "id": pid, "status": status, "flag": if dup_device { Some("device_already_used_in_campaign") } else { None } }),
+    ))
+}
+
+async fn my_participation(st: &AppState, ctx: &AuthCtx, pid: Uuid) -> AppResult<(Uuid, String)> {
+    let r: Option<(Uuid, String)> = sqlx::query_as(
+        "SELECT campaign_id, status FROM participation WHERE id = $1 AND participant_profile = $2",
+    )
+    .bind(pid)
+    .bind(ctx.profile_id)
+    .fetch_optional(&st.db)
+    .await?;
+    r.ok_or(AppError::NotFound)
+}
+
+pub async fn consent(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(pid): Path<Uuid>,
+) -> AppResult<Json<Value>> {
+    let (_, status) = my_participation(&st, &ctx, pid).await?;
+    if status == "flagged" {
+        return Err(AppError::Conflict(
+            "This entry is under review. We'll let you know if you can continue.".into(),
+        ));
+    }
+    let next = participation_next(&status, "consent")?;
+    sqlx::query("UPDATE participation SET status = $2, consent_at = now() WHERE id = $1")
+        .bind(pid)
+        .bind(next)
+        .execute(&st.db)
+        .await?;
+    Ok(Json(json!({ "id": pid, "status": next })))
+}
+
+#[derive(Deserialize)]
+pub struct SubmitReq {
+    pub rating: i32,
+    pub what_worked: String,
+    pub what_to_improve: String,
+    pub evidence: String,
+}
+
+pub async fn submit(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(pid): Path<Uuid>,
+    Json(r): Json<SubmitReq>,
+) -> AppResult<Json<Value>> {
+    if !(1..=5).contains(&r.rating) {
+        return Err(AppError::Unprocessable("Rating must be 1 to 5.".into()));
+    }
+    if r.what_worked.trim().len() < 5
+        || r.what_to_improve.trim().len() < 5
+        || r.evidence.trim().len() < 5
+    {
+        return Err(AppError::Unprocessable(
+            "Please answer every question and describe your evidence.".into(),
+        ));
+    }
+    let (cid, status) = my_participation(&st, &ctx, pid).await?;
+    let mut next = participation_next(&status, "submit")?;
+    let mut tx = st.db.begin().await?;
+    let hash = sha256_hex(&r.evidence.trim().to_lowercase());
+    let dup: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM participation WHERE campaign_id = $1 AND evidence_hash = $2 AND id <> $3)").bind(cid).bind(&hash).bind(pid).fetch_one(&mut *tx).await?;
+    if dup {
+        next = "flagged";
+    }
+    sqlx::query("UPDATE participation SET status = $2, evidence_hash = $3 WHERE id = $1")
+        .bind(pid)
+        .bind(next)
+        .bind(&hash)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("INSERT INTO feedback_response (id, participation_id, rating, answers) VALUES ($1,$2,$3,$4)")
+        .bind(Uuid::now_v7())
+        .bind(pid)
+        .bind(r.rating)
+        .bind(json!({ "what_worked": r.what_worked.trim(), "what_to_improve": r.what_to_improve.trim(), "evidence": r.evidence.trim() }))
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("UPDATE campaign SET status = 'live' WHERE id = $1 AND status = 'recruiting'")
+        .bind(cid)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(Json(
+        json!({ "id": pid, "status": next, "flag": if dup { Some("duplicate_evidence") } else { None } }),
+    ))
+}
+
+/// Lead (or owner) view of participants. Phone numbers are never exposed.
+pub async fn participants(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<Value>> {
+    let c = load_campaign(&st.db, id).await?;
+    if c.owner_profile != ctx.profile_id && c.lead_profile != Some(ctx.profile_id) {
+        return Err(AppError::NotFound);
+    }
+    let rows: Vec<(Uuid, String, String, Option<chrono::DateTime<chrono::Utc>>, Option<i32>, Option<Value>, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
+        "SELECT p.id, a.display_name, p.status, p.consent_at, f.rating, f.answers, p.created_at
+         FROM participation p JOIN role_profile rp ON rp.id = p.participant_profile JOIN account a ON a.id = rp.account_id
+         LEFT JOIN feedback_response f ON f.participation_id = p.id WHERE p.campaign_id = $1 ORDER BY p.created_at",
+    )
+    .bind(id)
+    .fetch_all(&st.db)
+    .await?;
+    Ok(Json(
+        json!({ "items": rows.into_iter().map(|(pid, name, s, consent, rating, answers, at)| json!({
+        "id": pid, "name": name, "status": s, "consented": consent.is_some(), "rating": rating, "answers": answers, "joined_at": at
+    })).collect::<Vec<_>>(), "you": if c.owner_profile == ctx.profile_id { "owner" } else { "lead" } }),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct VerifyReq {
+    pub approve: bool,
+    pub reason: Option<String>,
+}
+
+/// Verifying a completion pays the participant's incentive from the funded pool (fee + GST recognised per completion).
+pub async fn verify_participation(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(pid): Path<Uuid>,
+    Json(r): Json<VerifyReq>,
+) -> AppResult<Json<Value>> {
+    let mut tx = st.db.begin().await?;
+    let (cid, status, participant): (Uuid, String, Uuid) =
+        sqlx::query_as("SELECT campaign_id, status, participant_profile FROM participation WHERE id = $1 FOR UPDATE").bind(pid).fetch_one(&mut *tx).await?;
+    let c = load_campaign(&mut *tx, cid).await?;
+    if c.owner_profile != ctx.profile_id && c.lead_profile != Some(ctx.profile_id) {
+        return Err(AppError::NotFound);
+    }
+    if !r.approve {
+        if r.reason
+            .as_deref()
+            .map(|x| x.trim().len() < 5)
+            .unwrap_or(true)
+        {
+            return Err(AppError::Unprocessable(
+                "Give a reason for rejecting this submission.".into(),
+            ));
+        }
+        let next = participation_next(&status, "reject")?;
+        sqlx::query("UPDATE participation SET status = $2 WHERE id = $1")
+            .bind(pid)
+            .bind(next)
+            .execute(&mut *tx)
+            .await?;
+        audit::record(
+            &mut tx,
+            Some(ctx.account_id),
+            "participation.rejected",
+            &format!("participation:{pid}"),
+            json!({ "reason": r.reason }),
+        )
+        .await?;
+        tx.commit().await?;
+        return Ok(Json(json!({ "id": pid, "status": next })));
+    }
+    participation_next(&status, "verify")?;
+    let (inc, fee, gst) = per_participant(&c);
+    let lines = vec![
+        line(&format!("escrow:campaign:{cid}"), inc + fee + gst, 0),
+        line(&format!("payable:{participant}"), 0, inc),
+        line("platform:fees", 0, fee),
+        line("tax:gst", 0, gst),
+    ];
+    let lines: Vec<Line> = lines
+        .into_iter()
+        .filter(|l| l.debit > 0 || l.credit > 0)
+        .collect();
+    post_ledger(
+        &mut tx,
+        "incentive",
+        &format!("participation:{pid}"),
+        &format!("incentive:{pid}"),
+        &lines,
+    )
+    .await?;
+    sqlx::query("UPDATE participation SET status = 'paid' WHERE id = $1")
+        .bind(pid)
+        .execute(&mut *tx)
+        .await?;
+    audit::record(
+        &mut tx,
+        Some(ctx.account_id),
+        "participation.paid",
+        &format!("participation:{pid}"),
+        json!({ "incentive": inc }),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(
+        json!({ "id": pid, "status": "paid", "incentive_paid": inc }),
+    ))
+}

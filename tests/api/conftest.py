@@ -145,3 +145,27 @@ def make_lead(name="Sunita Reddy", lead_type="group", coverage=("hyderabad", "wa
     l = with_role("lead", name)
     assert l.put("/leads/me", {"lead_type": lead_type, "coverage": list(coverage), "capacity": capacity, "experience": "College volunteer network"}).status_code == 200
     return l
+
+
+def recruiting_campaign(target=4, incentive=20_000):
+    """Published campaign with a selected lead, agreed lead terms and a funded incentive pool."""
+    b = approved_business()
+    c = b.post("/campaigns", campaign_body(target_participants=target, incentive_per_participant=incentive)).json()
+    b.post(f"/campaigns/{c['id']}/publish")
+    l = make_lead()
+    l.post(f"/campaigns/{c['id']}/applications", {"plan": "Recruit via college clubs and verify each screenshot personally.", "proposed_fee": 1_500_000})
+    app = b.get(f"/campaigns/{c['id']}/applications").json()["items"][0]
+    deal = b.post(f"/applications/{app['id']}/select").json()["deal_id"]
+    offer = b.get(f"/deals/{deal}").json()["offers"][0]
+    b.post(f"/offers/{offer['id']}/accept", {"deliverables": f"Recruit and verify {target} participants"})
+    assert b.post(f"/campaigns/{c['id']}/fund-incentives").status_code == 200
+    return b, l, c["id"]
+
+
+def participant(name="Ravi Kumar", city="Hyderabad"):
+    p = with_role("participant", name)
+    assert p.put("/participants/me", {"city": city, "languages": ["telugu"], "devices": ["android"], "is_adult": True}).status_code == 200
+    return p
+
+
+FEEDBACK = {"rating": 3, "what_worked": "Lessons are clear and in simple Telugu", "what_to_improve": "OTP signup was slow and confusing"}
