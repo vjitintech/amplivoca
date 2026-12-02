@@ -1,0 +1,501 @@
+{
+ "task": "T03",
+ "title": "Creator, lead and participant profiles",
+ "scope": "Creator profile with natural-language bio and rule-based tag suggestions (word-boundary matching, fixed after visual review), per-platform social accounts with non-overlapping follower bands and provenance labels, lead profiles (individual, group, agency) with coverage and capacity, adult-only participant details with automatic approval.",
+ "started": "2026-12-02T10:07:04.090420+05:30",
+ "finished": "2026-12-02T10:07:52.481847+05:30",
+ "cases": [
+  {
+   "id": "STATIC-01",
+   "name": "cargo fmt --check",
+   "level": "Static",
+   "result": "pass",
+   "duration": 0.15,
+   "detail": ""
+  },
+  {
+   "id": "STATIC-02",
+   "name": "cargo clippy -D warnings",
+   "level": "Static",
+   "result": "pass",
+   "duration": 0.77,
+   "detail": ""
+  },
+  {
+   "id": "STATIC-03",
+   "name": "tsc --noEmit",
+   "level": "Static",
+   "result": "pass",
+   "duration": 1.95,
+   "detail": ""
+  },
+  {
+   "id": "UNIT-001",
+   "name": "tagging::tests::empty_text_gives_no_tags",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-002",
+   "name": "tagging::tests::keywords_match_word_starts_not_substrings",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-003",
+   "name": "tagging::tests::related_is_symmetric",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-004",
+   "name": "tagging::tests::max_is_respected",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-005",
+   "name": "tagging::tests::suggests_from_natural_language",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-006",
+   "name": "tests::bands_do_not_overlap",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-007",
+   "name": "tests::campaign_budget_lines",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-008",
+   "name": "tests::fee_and_gst_are_floored_and_sum",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-009",
+   "name": "tests::fee_range_enforced",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-010",
+   "name": "tests::fee_rounds_down",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-011",
+   "name": "tests::inr_formatting_uses_lakh_grouping",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "T01-API-01",
+   "name": "test_health_reports_database_ok",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.039,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-02",
+   "name": "test_security_headers_present",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.02,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-03",
+   "name": "test_fee_preview_three_lines",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.026,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-04",
+   "name": "test_fee_preview_rejects_out_of_range_fee",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.014,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-05",
+   "name": "test_fee_preview_rejects_negative_amount",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.013,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-06",
+   "name": "test_unknown_route_404",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.014,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-07",
+   "name": "test_cors_allows_frontend_origin",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.013,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-01",
+   "name": "test_otp_request_returns_dev_code_and_normalises_phone",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.018,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-02",
+   "name": "test_invalid_phone_rejected",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.015,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-03",
+   "name": "test_otp_rate_limited_after_three_requests",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.079,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-04",
+   "name": "test_wrong_code_rejected_then_locks_after_five_attempts",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.12,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-05",
+   "name": "test_verify_creates_account_and_returns_tokens",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.039,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-06",
+   "name": "test_existing_account_signs_in_again",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.063,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-07",
+   "name": "test_me_requires_token",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.026,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-08",
+   "name": "test_add_roles_and_duplicate_rejected",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.106,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-09",
+   "name": "test_active_profile_header_must_belong_to_account",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.164,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-10",
+   "name": "test_refresh_rotates_and_detects_reuse",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.107,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-11",
+   "name": "test_rename_validates_length",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.081,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-12",
+   "name": "test_dev_admin_seeded",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.05,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-01",
+   "name": "test_creator_profile_saved_and_normalised",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.08,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-02",
+   "name": "test_creator_endpoints_need_creator_role",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.096,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-03",
+   "name": "test_invalid_rate_range_rejected",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.125,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-04",
+   "name": "test_social_requires_profile_first",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.107,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-05",
+   "name": "test_social_band_and_provenance",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.116,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-06",
+   "name": "test_duplicate_handle_on_same_platform_rejected",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.155,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-07",
+   "name": "test_social_validation",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.107,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-08",
+   "name": "test_public_creator_view_needs_auth",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.097,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-09",
+   "name": "test_tag_suggestions",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.113,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-10",
+   "name": "test_lead_profile_rules",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.123,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-11",
+   "name": "test_participant_must_be_adult_and_is_auto_approved",
+   "level": "Integration",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.136,
+   "detail": ""
+  },
+  {
+   "id": "T01-E2E-01",
+   "name": "Landing page renders hero, live fee calculator and API status",
+   "task": "T01",
+   "result": "pass",
+   "duration": 2.81,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T01-E2E-02",
+   "name": "Landing page is responsive on mobile",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.73,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T02-E2E-01",
+   "name": "New user signs in with OTP, picks roles and lands on dashboard",
+   "task": "T02",
+   "result": "pass",
+   "duration": 3.89,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T02-E2E-02",
+   "name": "Wrong OTP shows a clear error",
+   "task": "T02",
+   "result": "pass",
+   "duration": 1.89,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T02-E2E-03",
+   "name": "Participant role requires adult confirmation",
+   "task": "T02",
+   "result": "pass",
+   "duration": 1.93,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T03-E2E-01",
+   "name": "Creator builds profile with suggested tags and adds social accounts",
+   "task": "T03",
+   "result": "pass",
+   "duration": 3.72,
+   "detail": "",
+   "shots": [
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T03/T03-06-01.png",
+     "caption": "Natural-language bio with suggested tags (user confirms each)"
+    },
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T03/T03-06-02.png",
+     "caption": "Saved creator profile: per-platform followers, bands and provenance labels"
+    }
+   ],
+   "level": "E2E"
+  },
+  {
+   "id": "T03-E2E-02",
+   "name": "Lead and participant complete their profiles",
+   "task": "T03",
+   "result": "pass",
+   "duration": 4.67,
+   "detail": "",
+   "shots": [
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T03/T03-07-01.png",
+     "caption": "Lead profile: group lead with coverage and capacity"
+    },
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T03/T03-07-02.png",
+     "caption": "Participant details with privacy note"
+    }
+   ],
+   "level": "E2E"
+  }
+ ],
+ "summary": {
+  "Static": {
+   "pass": 3,
+   "fail": 0,
+   "skip": 0
+  },
+  "Unit": {
+   "pass": 11,
+   "fail": 0,
+   "skip": 0
+  },
+  "Regression": {
+   "pass": 19,
+   "fail": 0,
+   "skip": 0
+  },
+  "Integration": {
+   "pass": 11,
+   "fail": 0,
+   "skip": 0
+  },
+  "E2E regression": {
+   "pass": 5,
+   "fail": 0,
+   "skip": 0
+  },
+  "E2E": {
+   "pass": 2,
+   "fail": 0,
+   "skip": 0
+  }
+ },
+ "passed": true
+}

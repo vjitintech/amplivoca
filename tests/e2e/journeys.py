@@ -115,6 +115,77 @@ def t02_adult(page, s):
     expect(page).to_have_url(f"{WEB}/dashboard")
 
 
+# ---------------- T03 ----------------
+def onboard(page, roles, name="Test User", adult=False):
+    ui_login(page, phone(), name)
+    expect(page).to_have_url(f"{WEB}/onboarding")
+    for r in roles:
+        page.get_by_test_id(f"role-{r}").click()
+    if adult:
+        page.get_by_test_id("adult-confirm").check()
+    page.get_by_role("button", name="Continue").click()
+    expect(page).to_have_url(f"{WEB}/dashboard")
+
+
+@journey("T03", "Creator builds profile with suggested tags and adds social accounts")
+def t03_creator(page, s):
+    onboard(page, ["creator"], "Kiran Varma")
+    page.goto(f"{WEB}/profile")
+    page.get_by_label("About you and your content").fill("I review budget smartphones and gadgets, and teach coding in Telugu for college students.")
+    page.get_by_role("button", name="Suggest tags").click()
+    expect(page.get_by_test_id("suggested-tags")).to_contain_text("technology")
+    expect(page.get_by_test_id("suggested-tags")).not_to_contain_text("art")
+    s.snap("Natural-language bio with suggested tags (user confirms each)")
+    page.get_by_test_id("suggested-tags").get_by_role("button", name="technology").click()
+    page.get_by_test_id("suggested-tags").get_by_role("button", name="coding").click()
+    page.get_by_test_id("tag-picker").get_by_role("button", name="education").click()
+    page.get_by_role("button", name="reel").click()
+    page.get_by_role("button", name="long video").click()
+    page.get_by_label("City").fill("Hyderabad")
+    page.get_by_label("State").fill("Telangana")
+    page.get_by_label("Languages").fill("telugu, english")
+    page.get_by_label("Rate from (₹)").fill("10000")
+    page.get_by_label("Rate up to (₹)").fill("30000")
+    page.get_by_label("Engagement rate (%)").fill("4.2")
+    page.get_by_role("button", name="Save profile").click()
+    expect(page.get_by_role("status").first).to_contain_text("Profile saved")
+    h = "kiran" + uuid.uuid4().hex[:6]
+    page.get_by_label("Handle").fill(h)
+    page.get_by_label("Followers").fill("125000")
+    page.get_by_label("Profile URL").fill(f"https://instagram.com/{h}")
+    page.get_by_role("button", name="Add account").click()
+    expect(page.get_by_test_id("socials")).to_contain_text("Self-declared")
+    page.get_by_label("Platform").select_option("youtube")
+    page.get_by_label("Handle").fill(h)
+    page.get_by_label("Followers").fill("48000")
+    page.get_by_label("Profile URL").fill(f"https://youtube.com/@{h}")
+    page.get_by_role("button", name="Add account").click()
+    expect(page.get_by_test_id("socials")).to_contain_text("YouTube")
+    s.snap("Saved creator profile: per-platform followers, bands and provenance labels")
+
+
+@journey("T03", "Lead and participant complete their profiles")
+def t03_lead_participant(page, s):
+    onboard(page, ["lead", "participant"], "Sunita Reddy", adult=True)
+    page.goto(f"{WEB}/profile")
+    page.get_by_label("Lead type").select_option("group")
+    page.get_by_label("Cities you can cover").fill("hyderabad, warangal")
+    page.get_by_label("Participants you can recruit per campaign").fill("150")
+    page.get_by_label("Relevant experience").fill("Run a 400-member college volunteer network across Telangana.")
+    page.get_by_role("button", name="Save lead profile").click()
+    expect(page.get_by_role("status").first).to_contain_text("Lead profile saved")
+    s.snap("Lead profile: group lead with coverage and capacity")
+    page.get_by_test_id("role-switcher").click()
+    page.get_by_role("button", name="Participant").click()
+    page.goto(f"{WEB}/profile")
+    page.get_by_label("City").fill("Hyderabad")
+    page.get_by_label("Languages").fill("telugu, hindi")
+    page.get_by_label("Devices").fill("android")
+    page.get_by_role("button", name="Save details").click()
+    expect(page.get_by_role("status").first).to_contain_text("Details saved")
+    s.snap("Participant details with privacy note")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

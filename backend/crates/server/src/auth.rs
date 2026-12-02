@@ -52,7 +52,6 @@ pub struct AuthCtx {
     pub verification: String,
 }
 
-#[allow(dead_code)] // TEMP(T2): role guards are used from T3 onward
 impl AuthCtx {
     pub fn require(&self, roles: &[&str]) -> Result<(), AppError> {
         if roles.contains(&self.role.as_str()) {
@@ -64,6 +63,7 @@ impl AuthCtx {
             )))
         }
     }
+    #[allow(dead_code)] // TEMP(T3): used by briefs and campaigns from T5
     pub fn require_approved(&self) -> Result<(), AppError> {
         if self.verification == "approved" {
             Ok(())
