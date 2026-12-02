@@ -1,0 +1,78 @@
+mod error;
+mod realtime;
+mod routes;
+mod state;
+
+use std::{net::SocketAddr, sync::Arc};
+
+use axum::{
+    http::{header, HeaderValue, Method},
+    routing::get,
+    Router,
+};
+use sqlx::postgres::PgPoolOptions;
+use tower_http::{cors::CorsLayer, set_header::SetResponseHeaderLayer, trace::TraceLayer};
+
+use state::{AppState, Config};
+
+pub fn router(state: AppState) -> Router {
+    let api = Router::new()
+        .route("/health", get(routes::health::health))
+        .route("/fees/preview", get(routes::health::fee_preview));
+
+    let cors = CorsLayer::new()
+        .allow_origin([
+            "http://localhost:3000".parse::<HeaderValue>().unwrap(),
+            "http://127.0.0.1:3000".parse::<HeaderValue>().unwrap(),
+        ])
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
+        .allow_headers([
+            header::AUTHORIZATION,
+            header::CONTENT_TYPE,
+            "x-role-profile".parse().unwrap(),
+        ]);
+
+    Router::new()
+        .nest("/api/v1", api)
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::REFERRER_POLICY,
+            HeaderValue::from_static("strict-origin-when-cross-origin"),
+        ))
+        .layer(cors)
+        .layer(TraceLayer::new_for_http())
+        .with_state(state)
+}
+
+#[tokio::main]
+async fn main() -> anyhow_free::Result {
+    tracing_subscriber::fmt()
+        .with_env_filter(std::env::var("RUST_LOG").unwrap_or_else(|_| "info,sqlx=warn".into()))
+        .init();
+    let url = std::env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "postgres://postgres@localhost:5432/ubgm".into());
+    let db = PgPoolOptions::new()
+        .max_connections(20)
+        .connect(&url)
+        .await?;
+    sqlx::migrate!("../../migrations").run(&db).await?;
+    let state = AppState {
+        db,
+        cfg: Arc::new(Config::from_env()),
+        hub: Default::default(),
+    };
+    let addr: SocketAddr = std::env::var("BIND")
+        .unwrap_or_else(|_| "127.0.0.1:8080".into())
+        .parse()?;
+    tracing::info!(%addr, "ubgm api listening");
+    let listener = tokio::net::TcpListener::bind(addr).await?;
+    axum::serve(listener, router(state)).await?;
+    Ok(())
+}
+
+mod anyhow_free {
+    pub type Result = std::result::Result<(), Box<dyn std::error::Error>>;
+}

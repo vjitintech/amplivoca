@@ -1,0 +1,203 @@
+{
+ "task": "T01",
+ "title": "Foundation",
+ "scope": "Cargo workspace and schema migration, Money and fee maths, health and fee-preview API, security headers and CORS, design system, landing page with live pricing calculator.",
+ "started": "2026-12-02T09:57:57.594906+05:30",
+ "finished": "2026-12-02T09:58:27.693632+05:30",
+ "cases": [
+  {
+   "id": "STATIC-01",
+   "name": "cargo fmt --check",
+   "level": "Static",
+   "result": "pass",
+   "duration": 0.15,
+   "detail": ""
+  },
+  {
+   "id": "STATIC-02",
+   "name": "cargo clippy -D warnings",
+   "level": "Static",
+   "result": "pass",
+   "duration": 0.27,
+   "detail": ""
+  },
+  {
+   "id": "STATIC-03",
+   "name": "tsc --noEmit",
+   "level": "Static",
+   "result": "pass",
+   "duration": 2.98,
+   "detail": ""
+  },
+  {
+   "id": "UNIT-001",
+   "name": "tests::bands_do_not_overlap",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-002",
+   "name": "tests::campaign_budget_lines",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-003",
+   "name": "tests::fee_and_gst_are_floored_and_sum",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-004",
+   "name": "tests::fee_range_enforced",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-005",
+   "name": "tests::fee_rounds_down",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-006",
+   "name": "tests::inr_formatting_uses_lakh_grouping",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "T01-API-01",
+   "name": "test_health_reports_database_ok",
+   "level": "Integration",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.04,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-02",
+   "name": "test_security_headers_present",
+   "level": "Integration",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.015,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-03",
+   "name": "test_fee_preview_three_lines",
+   "level": "Integration",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.015,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-04",
+   "name": "test_fee_preview_rejects_out_of_range_fee",
+   "level": "Integration",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.015,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-05",
+   "name": "test_fee_preview_rejects_negative_amount",
+   "level": "Integration",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.014,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-06",
+   "name": "test_unknown_route_404",
+   "level": "Integration",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.014,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-07",
+   "name": "test_cors_allows_frontend_origin",
+   "level": "Integration",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.015,
+   "detail": ""
+  },
+  {
+   "id": "T01-E2E-01",
+   "name": "Landing page renders hero, live fee calculator and API status",
+   "task": "T01",
+   "result": "pass",
+   "duration": 2.92,
+   "detail": "",
+   "shots": [
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T01/T01-01-01.png",
+     "caption": "Landing page hero with live pricing calculator (desktop 1440\u00d7900)"
+    },
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T01/T01-01-02.png",
+     "caption": "Fee calculator updated: \u20b92,00,000 budget \u2192 \u20b92,23,600 payable (10% fee + 18% GST)"
+    },
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T01/T01-01-03.png",
+     "caption": "Two-division value proposition"
+    },
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T01/T01-01-04.png",
+     "caption": "Trust layer section"
+    }
+   ],
+   "level": "E2E"
+  },
+  {
+   "id": "T01-E2E-02",
+   "name": "Landing page is responsive on mobile",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.71,
+   "detail": "",
+   "shots": [
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T01/T01-02-01.png",
+     "caption": "Landing page on mobile (390\u00d7844)"
+    }
+   ],
+   "level": "E2E"
+  }
+ ],
+ "summary": {
+  "Static": {
+   "pass": 3,
+   "fail": 0,
+   "skip": 0
+  },
+  "Unit": {
+   "pass": 6,
+   "fail": 0,
+   "skip": 0
+  },
+  "Integration": {
+   "pass": 7,
+   "fail": 0,
+   "skip": 0
+  },
+  "E2E": {
+   "pass": 2,
+   "fail": 0,
+   "skip": 0
+  }
+ },
+ "passed": true
+}

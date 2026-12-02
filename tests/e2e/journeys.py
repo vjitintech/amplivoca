@@ -1,0 +1,103 @@
+"""UI journeys per task, run with Playwright (headless Chrome). Prints one JSON line of results."""
+import json, sys, time, traceback, uuid
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+WEB = "http://127.0.0.1:3000"
+API = "http://127.0.0.1:8080/api/v1"
+JOURNEYS = []
+
+
+def journey(task, name):
+    def deco(fn):
+        JOURNEYS.append((task, name, fn))
+        return fn
+    return deco
+
+
+class Shots:
+    def __init__(self, page, outdir, task, prefix):
+        self.page, self.outdir, self.task, self.prefix, self.items = page, outdir, task, prefix, []
+
+    def snap(self, caption, full=False):
+        self.page.wait_for_timeout(450)  # let animations settle
+        fn = self.outdir / f"{self.prefix}-{len(self.items)+1:02d}.png"
+        self.page.screenshot(path=str(fn), full_page=full)
+        self.items.append({"file": str(fn), "caption": caption})
+
+
+def ui_login(page, phone, name="Test User"):
+    page.goto(f"{WEB}/login")
+    page.get_by_label("Mobile number").fill(phone)
+    page.get_by_role("button", name="Send code").click()
+    code = page.get_by_test_id("dev-code").inner_text().strip()
+    page.get_by_label("6-digit code").fill(code)
+    if page.get_by_label("Your name").count():
+        page.get_by_label("Your name").fill(name)
+    page.get_by_role("button", name="Verify and continue").click()
+
+
+def phone():
+    return "+9197" + str(uuid.uuid4().int)[:8]
+
+
+# ---------------- T01 ----------------
+@journey("T01", "Landing page renders hero, live fee calculator and API status")
+def t01_landing(page, s):
+    page.goto(WEB)
+    expect(page.get_by_role("heading", level=1)).to_contain_text("customer intelligence")
+    expect(page.get_by_test_id("api-status")).to_contain_text("All systems operational")
+    expect(page.get_by_test_id("money-breakdown")).to_contain_text("You pay")
+    s.snap("Landing page hero with live pricing calculator (desktop 1440×900)")
+    page.locator("#amount").fill("200000")
+    expect(page.get_by_test_id("money-breakdown")).to_contain_text("2,23,600")
+    s.snap("Fee calculator updated: ₹2,00,000 budget → ₹2,23,600 payable (10% fee + 18% GST)")
+    page.locator("#divisions").scroll_into_view_if_needed()
+    s.snap("Two-division value proposition")
+    page.locator("#trust").scroll_into_view_if_needed()
+    s.snap("Trust layer section")
+
+
+@journey("T01", "Landing page is responsive on mobile")
+def t01_mobile(page, s):
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(WEB)
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    s.snap("Landing page on mobile (390×844)")
+
+
+def main():
+    current, outdir = sys.argv[1], Path(sys.argv[2])
+    order = lambda t: int(t[1:])
+    results = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        for task, name, fn in JOURNEYS:
+            if order(task) > order(current):
+                continue
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+            page = ctx.new_page()
+            page.set_default_timeout(15000)
+            take = task == current  # screenshots for the current task's journeys; regression journeys run without
+            s = Shots(page, outdir, task, f"{task}-{len(results)+1:02d}")
+            t0 = time.time()
+            try:
+                fn(page, s if take else Shots(page, Path("/tmp"), task, "reg"))
+                res, detail = "pass", ""
+            except Exception as e:
+                res, detail = "fail", f"{type(e).__name__}: {str(e)[:400]}"
+                try:
+                    fp = outdir / f"{task}-FAIL-{len(results)+1:02d}.png"
+                    page.screenshot(path=str(fp))
+                    s.items.append({"file": str(fp), "caption": "Failure state"})
+                except Exception:
+                    pass
+            results.append({"id": f"{task}-E2E-{len([r for r in results if r['task']==task])+1:02d}", "name": name, "task": task,
+                            "result": res, "duration": round(time.time() - t0, 2), "detail": detail, "shots": s.items if take or res == "fail" else []})
+            ctx.close()
+        browser.close()
+    print(json.dumps(results))
+
+
+if __name__ == "__main__":
+    main()

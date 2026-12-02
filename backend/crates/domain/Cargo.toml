@@ -1,0 +1,9 @@
+[package]
+name = "domain"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+shared-kernel = { path = "../shared-kernel" }
+serde.workspace = true
+thiserror.workspace = true
