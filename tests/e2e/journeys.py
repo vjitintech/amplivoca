@@ -578,6 +578,27 @@ def t10_dispute(page, s):
     ctx2.close()
 
 
+# ---------------- T11 ----------------
+@journey("T11", "Both parties rate after completion; reputation appears on the profile")
+def t11_rating(page, s):
+    b, kiran, deal = api_agreed()
+    mid = api_call(b, "GET", f"/deals/{deal}", profile=b["pids"]["business"])["milestones"][0]["id"]
+    api_call(b, "POST", f"/milestones/{mid}/fund", {}, b["pids"]["business"])
+    api_call(kiran, "POST", f"/milestones/{mid}/evidence", {"description": "Both reels and 3 stories published with #ad disclosure.", "url": "https://instagram.com/p/D1aBc"}, kiran["pids"]["creator"])
+    api_call(b, "POST", f"/milestones/{mid}/approve", {}, b["pids"]["business"])
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/deals/{deal}")
+    r = page.get_by_test_id("rating")
+    r.get_by_role("button", name="5 stars").click()
+    r.get_by_label("Comment").fill("Delivered two days early; reel 1 drove 1,200 installs. Would work with Kiran again.")
+    s.snap("Completed deal: rating form (only available after verified completion)")
+    r.get_by_role("button", name="Submit rating").click()
+    expect(r).to_contain_text("You rated this engagement")
+    page.goto(f"{WEB}/creators/{kiran['pids']['creator']}")
+    expect(page.get_by_test_id("reputation")).to_contain_text("Would work with Kiran again")
+    s.snap("Creator profile track record: rating, completed deals and completion rate")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

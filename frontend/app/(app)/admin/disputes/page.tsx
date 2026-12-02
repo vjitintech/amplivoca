@@ -47,7 +47,7 @@ function DisputeCard({ d }: { d: any }) {
       <div className="mt-5 border-t border-line pt-5">
         <div className="flex flex-wrap gap-2">
           {["release", "partial", "refund", "rework"].map((o) => (
-            <button key={o} onClick={() => setOutcome(o)} className={cx("rounded-xl border px-4 py-2 text-[13.5px] font-medium capitalize transition", outcome === o ? "border-brand-500 bg-brand-600 text-white" : "border-line bg-white hover:border-brand-300")}>{o === "partial" ? "Partial release" : o === "rework" ? "Request rework" : o === "release" ? "Release in full" : "Refund in full"}</button>
+            <button key={o} onClick={() => setOutcome(o)} className={cx("rounded-xl border px-4 py-2 text-[13.5px] font-medium transition", outcome === o ? "border-brand-500 bg-brand-600 text-white" : "border-line bg-white hover:border-brand-300")}>{o === "partial" ? "Partial release" : o === "rework" ? "Request rework" : o === "release" ? "Release in full" : "Refund in full"}</button>
           ))}
         </div>
         {outcome === "partial" && (

@@ -81,6 +81,8 @@ pub fn router(state: AppState) -> Router {
         .route("/admin/disputes", get(routes::disputes::admin_list))
         .route("/admin/disputes/{id}/decide", post(routes::disputes::admin_decide))
         .route("/admin/jobs/review-expiry", post(routes::disputes::trigger_review_expiry))
+        .route("/deals/{id}/ratings", post(routes::reputation::rate))
+        .route("/profiles/{id}/reputation", get(routes::reputation::reputation))
         // @routes-end
         ;
 

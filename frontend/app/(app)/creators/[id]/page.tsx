@@ -9,6 +9,7 @@ import { compact, PLATFORM_LABEL } from "@/lib/format";
 export default function CreatorView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const q = useQuery({ queryKey: ["creator", id], queryFn: () => api<any>(`/creators/${id}`) });
+  const rep = useQuery({ queryKey: ["rep", id], queryFn: () => api<any>(`/profiles/${id}/reputation`) });
   if (q.isLoading) return <Skeleton className="h-96" />;
   const c = q.data;
   return (
@@ -41,6 +42,18 @@ export default function CreatorView({ params }: { params: Promise<{ id: string }
             <div><div className="text-[12.5px] text-muted">Engagement (self-declared)</div><div className="font-display text-[18px] font-bold tabular">{c.engagement_rate != null ? `${c.engagement_rate}%` : "—"}</div></div>
           </div>
         </Card>
+        <div className="space-y-6">
+        {rep.data && (
+          <Card className="p-6" data-testid="reputation">
+            <h2 className="font-display text-[18px] font-semibold">Track record</h2>
+            <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-xl bg-canvas p-3"><div className="font-display text-[20px] font-bold tabular">{rep.data.rating.average ?? "—"}</div><div className="text-[11.5px] text-muted">Avg rating ({rep.data.rating.count})</div></div>
+              <div className="rounded-xl bg-canvas p-3"><div className="font-display text-[20px] font-bold tabular">{rep.data.deals.completed}</div><div className="text-[11.5px] text-muted">Completed deals</div></div>
+              <div className="rounded-xl bg-canvas p-3"><div className="font-display text-[20px] font-bold tabular">{rep.data.completion_rate != null ? `${rep.data.completion_rate}%` : "—"}</div><div className="text-[11.5px] text-muted">Completion rate</div></div>
+            </div>
+            {rep.data.recent.map((r: any, i: number) => <blockquote key={i} className="mt-3 rounded-xl border-l-4 border-amber-300 bg-amber-50/40 px-3 py-2 text-[13.5px] text-slate-700">&ldquo;{r.comment}&rdquo; <span className="text-muted">— {r.score}/5</span></blockquote>)}
+          </Card>
+        )}
         <Card className="h-fit p-6">
           <h2 className="font-display text-[18px] font-semibold">Platforms</h2>
           <ul className="mt-4 space-y-3">
@@ -52,6 +65,7 @@ export default function CreatorView({ params }: { params: Promise<{ id: string }
             ))}
           </ul>
         </Card>
+        </div>
       </div>
     </div>
   );

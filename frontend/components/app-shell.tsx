@@ -103,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <nav className="mt-6 flex-1 space-y-1">
           {nav.map((n) => {
-            const on = path === n.href || (n.href !== "/dashboard" && path.startsWith(n.href));
+            const on = path === n.href || (!["/dashboard", "/admin"].includes(n.href) && path.startsWith(n.href + "/"));
             return (
               <Link key={n.href} href={n.href} className={cx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition [&>svg]:h-[18px] [&>svg]:w-[18px]", on ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-canvas hover:text-ink")}>
                 {n.icon}

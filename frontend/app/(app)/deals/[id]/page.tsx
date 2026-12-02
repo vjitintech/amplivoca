@@ -8,6 +8,7 @@ import { activeProfile, api, ApiError } from "@/lib/api";
 import { useDealSocket } from "@/lib/realtime";
 import { Badge, Button, Card, inr, Input, Skeleton, StatusBadge, Textarea, cx } from "@/components/ui";
 import { Milestones } from "@/components/features/milestones";
+import { RateDeal } from "@/components/features/rating";
 
 const STEPS = ["negotiating", "terms_agreed", "funded", "in_progress", "completed"];
 const LABEL: Record<string, string> = { negotiating: "Negotiating", terms_agreed: "Terms agreed", funded: "Funded", in_progress: "In progress", completed: "Completed" };
@@ -49,6 +50,7 @@ export default function DealRoom({ params }: { params: Promise<{ id: string }> }
         <div className="space-y-6">
           {d.terms ? (
             <>
+              <RateDeal d={d} />
               <Milestones d={d} />
               <Terms t={d.terms} />
               <Offers d={d} />
