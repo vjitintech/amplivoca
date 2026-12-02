@@ -62,7 +62,7 @@ pub async fn otp_request(
     .await?;
     // Production: send via DLT-registered SMS template. Dev: return the code for testing.
     let mut body = json!({ "sent": true, "phone": phone, "expires_in": OTP_TTL_MIN * 60 });
-    if st.cfg.is_dev() {
+    if st.cfg.show_otp() {
         body["dev_code"] = json!(code);
     }
     Ok(Json(body))
@@ -264,12 +264,16 @@ pub async fn add_profile(
     ))
 }
 
-/// Dev seed: platform admin with a known phone, so admin flows can be exercised locally.
+/// Bootstrap admin for dev and staging. On staging the phone comes from the private ADMIN_PHONE setting.
 pub async fn seed_dev(st: &AppState) -> AppResult<()> {
-    if !st.cfg.is_dev() {
+    if !st.cfg.show_otp() {
         return Ok(());
     }
-    let phone = "+910000000001";
+    let Some(phone) = st.cfg.admin_phone.clone() else {
+        return Ok(());
+    };
+    let phone = normalise_phone(&phone)?;
+    let phone = phone.as_str();
     let exists: Option<Uuid> = sqlx::query_scalar("SELECT id FROM account WHERE phone = $1")
         .bind(phone)
         .fetch_optional(&st.db)

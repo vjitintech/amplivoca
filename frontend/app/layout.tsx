@@ -4,6 +4,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource/jetbrains-mono/400.css";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { EnvBanner } from "@/components/env-banner";
 
 export const metadata: Metadata = {
   title: "Amplivoca — Amplify your brand. Hear the truth.",
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <EnvBanner />
         <Providers>{children}</Providers>
       </body>
     </html>

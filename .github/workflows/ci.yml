@@ -76,3 +76,18 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run build
+
+  docker:
+    name: API Docker image (as built on Render)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t amplivoca-api:ci backend
+      - name: Image refuses to start in staging with weak secrets
+        run: |
+          set +e
+          docker run --rm -e APP_ENV=staging -e DATABASE_URL=postgres://x@127.0.0.1:1/x amplivoca-api:ci > out.txt 2>&1
+          code=$?
+          cat out.txt
+          test $code -ne 0 && grep -q "JWT_SECRET must be set" out.txt

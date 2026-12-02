@@ -1,0 +1,51 @@
+# Render Blueprint — Amplivoca STAGING (test version).
+# Render → New → Blueprint → pick vjitintech/amplivoca. Values marked sync:false are asked for once.
+services:
+  - type: web
+    name: amplivoca-api-staging
+    runtime: docker
+    plan: free
+    region: singapore            # closest Render region to India
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: DATABASE_URL         # Supabase → Connect → "Session pooler" URI (port 5432), with ?sslmode=require
+        sync: false
+      - key: ADMIN_PHONE          # your private admin mobile number, e.g. +9198xxxxxxxx
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://amplivoca-web-staging.onrender.com,https://staging.amplivoca.com
+      - key: JWT_SECRET
+        generateValue: true
+      - key: OTP_PEPPER
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: DB_MAX_CONNECTIONS
+        value: "5"
+      - key: RATE_LIMIT_PER_MIN
+        value: "300"
+
+  - type: web
+    name: amplivoca-web-staging
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_APP_ENV
+        value: staging
+      - key: NEXT_PUBLIC_API_BASE
+        value: https://amplivoca-api-staging.onrender.com/api/v1
+      - key: STAGING_PASSCODE     # the code you give to testers
+        sync: false

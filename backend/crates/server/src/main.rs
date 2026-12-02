@@ -103,11 +103,14 @@ pub fn router(state: AppState) -> Router {
         // @routes-end
         ;
 
+    let origins: Vec<HeaderValue> = state
+        .cfg
+        .allowed_origins
+        .iter()
+        .filter_map(|o| o.parse().ok())
+        .collect();
     let cors = CorsLayer::new()
-        .allow_origin([
-            "http://localhost:3000".parse::<HeaderValue>().unwrap(),
-            "http://127.0.0.1:3000".parse::<HeaderValue>().unwrap(),
-        ])
+        .allow_origin(origins)
         .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
         .allow_headers([
             header::AUTHORIZATION,
@@ -157,14 +160,15 @@ async fn main() -> anyhow_free::Result {
     tracing_subscriber::fmt()
         .with_env_filter(std::env::var("RUST_LOG").unwrap_or_else(|_| "info,sqlx=warn".into()))
         .init();
+    let cfg = Config::from_env();
+    cfg.validate()?;
     let url = std::env::var("DATABASE_URL")
         .unwrap_or_else(|_| "postgres://postgres@localhost:5432/ubgm".into());
     let db = PgPoolOptions::new()
-        .max_connections(20)
+        .max_connections(cfg.db_max_connections)
         .connect(&url)
         .await?;
     sqlx::migrate!("../../migrations").run(&db).await?;
-    let cfg = Config::from_env();
     let limiter = limits::RateLimiter::new(cfg.rate_per_min, std::time::Duration::from_secs(60));
     let state = AppState {
         db,
@@ -176,10 +180,13 @@ async fn main() -> anyhow_free::Result {
     routes::identity::seed_dev(&state)
         .await
         .map_err(|e| e.to_string())?;
-    let addr: SocketAddr = std::env::var("BIND")
-        .unwrap_or_else(|_| "127.0.0.1:8080".into())
-        .parse()?;
-    tracing::info!(%addr, "ubgm api listening");
+    // BIND wins; otherwise hosts like Render provide PORT and expect 0.0.0.0.
+    let addr: SocketAddr = match (std::env::var("BIND"), std::env::var("PORT")) {
+        (Ok(b), _) => b.parse()?,
+        (Err(_), Ok(p)) => format!("0.0.0.0:{p}").parse()?,
+        _ => "127.0.0.1:8080".parse()?,
+    };
+    tracing::info!(%addr, env = %state.cfg.env, "amplivoca api listening");
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, router(state)).await?;
     Ok(())
