@@ -1,5 +1,6 @@
 // SQL row tuples are intentionally inline next to their queries.
 #![allow(clippy::type_complexity)]
+mod audit;
 mod auth;
 mod error;
 mod realtime;
@@ -46,7 +47,16 @@ pub fn router(state: AppState) -> Router {
             "/participants/me",
             get(routes::profiles::get_my_participant).put(routes::profiles::put_participant),
         )
-        .route("/me/profiles", post(routes::identity::add_profile));
+        .route("/me/profiles", post(routes::identity::add_profile))
+        .route("/organisations", post(routes::verification::register_org))
+        .route("/organisations/mine", get(routes::verification::my_org))
+        .route("/verification/request", post(routes::verification::request_review))
+        .route("/admin/verifications", get(routes::verification::queue))
+        .route("/admin/verifications/{id}/decide", post(routes::verification::decide_case))
+        .route("/admin/profiles/{id}/suspend", post(routes::verification::suspend_profile))
+        .route("/admin/audit/verify", get(routes::verification::verify_audit))
+        // @routes-end
+        ;
 
     let cors = CorsLayer::new()
         .allow_origin([

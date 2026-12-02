@@ -48,12 +48,19 @@ def with_role(role, name="Test User", phone=None):
     return c
 
 
+_ADMIN = None
+
+
 def admin():
-    """Seeded admin account (dev only): phone +910000000001."""
-    c, d = login("+910000000001", "Platform Admin")
-    prof = next(p for p in d["profiles"] if p["role"] == "admin")
-    c.profile = prof["id"]
-    return c
+    """Seeded admin account (dev only): phone +910000000001. Signed in once per test session,
+    because the OTP endpoint is (correctly) rate-limited per phone."""
+    global _ADMIN
+    if _ADMIN is None:
+        c, d = login("+910000000001", "Platform Admin")
+        prof = next(p for p in d["profiles"] if p["role"] == "admin")
+        c.profile = prof["id"]
+        _ADMIN = c
+    return _ADMIN
 
 
 @pytest.fixture

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { useSession } from "@/components/providers";
-import { activeProfile, setSession } from "@/lib/api";
+import { activeProfile, api, getSession, Session, setSession } from "@/lib/api";
 import { cx, StatusBadge } from "@/components/ui";
 
 const ROLE_LABEL: Record<string, string> = { business: "Business", creator: "Creator", lead: "Campaign lead", participant: "Participant", admin: "Admin" };
@@ -53,6 +53,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (ready && !session) router.replace("/login");
   }, [ready, session, router]);
+  // Keep role statuses fresh (e.g. after an admin approves a profile).
+  useEffect(() => {
+    if (!ready || !session) return;
+    api<{ profiles: Session["profiles"]; account: Session["account"] }>("/me")
+      .then((me) => {
+        const cur = getSession();
+        if (cur && JSON.stringify(cur.profiles) !== JSON.stringify(me.profiles)) setSession({ ...cur, profiles: me.profiles, account: me.account });
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, path]);
   if (!ready || !session) return <div className="grid min-h-screen place-items-center"><div className="skeleton h-10 w-40" /></div>;
 
   const active = activeProfile(session);

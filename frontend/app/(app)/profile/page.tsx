@@ -55,7 +55,7 @@ function CreatorProfile() {
 
   return (
     <div>
-      <PageHeader title="Creator profile" subtitle="Describe your influence in your own words. Brands see what's verified and what's self-declared." actions={exists ? <StatusBadge status={me.data.verification_status} /> : undefined} />
+      <PageHeader title="Creator profile" subtitle="Describe your influence in your own words. Brands see what's verified and what's self-declared." actions={exists ? <><StatusBadge status={me.data.verification_status} /><RequestReview /></> : undefined} />
       <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <Card className="space-y-6 p-6">
           <div>
@@ -155,7 +155,7 @@ function LeadProfile() {
   });
   return (
     <div>
-      <PageHeader title="Lead profile" subtitle="Tell campaign owners who you are, where you operate and how many people you can recruit." />
+      <PageHeader title="Lead profile" subtitle="Tell campaign owners who you are, where you operate and how many people you can recruit." actions={me.data?.exists ? <RequestReview /> : undefined} />
       <Card className="max-w-2xl space-y-5 p-6">
         <Select label="Lead type" name="lead_type" value={f.lead_type} onChange={(e) => setF({ ...f, lead_type: e.target.value })} options={[{ value: "individual", label: "Individual" }, { value: "group", label: "Group or community" }, { value: "agency", label: "Professional agency" }]} />
         <Input label="Cities you can cover" name="coverage" placeholder="hyderabad, vijayawada" value={f.coverage} onChange={(e) => setF({ ...f, coverage: e.target.value })} />
@@ -191,4 +191,14 @@ function ParticipantProfile() {
       </Card>
     </div>
   );
+}
+
+function RequestReview() {
+  const toast = useToast();
+  const m = useMutation({
+    mutationFn: () => api("/verification/request", { body: {} }),
+    onSuccess: () => toast("ok", "Verification requested — we'll review your profile shortly."),
+    onError: (e) => toast("err", (e as ApiError).message),
+  });
+  return <Button size="sm" variant="secondary" onClick={() => m.mutate()} loading={m.isPending}>Request verification</Button>;
 }

@@ -186,6 +186,66 @@ def t03_lead_participant(page, s):
     s.snap("Participant details with privacy note")
 
 
+# ---------------- T04 ----------------
+ADMIN_PHONE = "+910000000001"
+
+
+def admin_login(page):
+    page.goto(f"{WEB}/login")
+    page.get_by_label("Mobile number").fill(ADMIN_PHONE)
+    page.get_by_role("button", name="Send code").click()
+    code = page.get_by_test_id("dev-code").inner_text().strip()
+    page.get_by_label("6-digit code").fill(code)
+    page.get_by_role("button", name="Verify and continue").click()
+    expect(page).to_have_url(f"{WEB}/dashboard")
+
+
+@journey("T04", "Business submits organisation; admin requests info, then approves")
+def t04_kyb(page, s):
+    org = f"Endoxous Labs {uuid.uuid4().hex[:4].upper()} Pvt Ltd"
+    onboard(page, ["business"], "Vijay Kumar")
+    page.goto(f"{WEB}/organisation")
+    page.get_by_label("Legal name").fill(org)
+    page.get_by_label("CIN").fill("U72900TG2020PTC123456")
+    page.get_by_label("PAN", exact=True).fill("ABCDE12")
+    page.get_by_role("button", name="Submit for verification").click()
+    expect(page.get_by_role("status").first).to_contain_text("PAN format is invalid")
+    s.snap("Validation: invalid PAN rejected with a clear message")
+    page.get_by_label("PAN", exact=True).fill("ABCDE1234F")
+    page.get_by_label("GSTIN (optional)").fill("36ABCDE1234F1Z5")
+    page.get_by_role("button", name="Submit for verification").click()
+    expect(page.get_by_test_id("verification-status")).to_contain_text("In review")
+    s.snap("Organisation submitted: verification in review")
+    ctx2 = page.context.browser.new_context(viewport={"width": 1440, "height": 900})
+    ap = ctx2.new_page()
+    ap.set_default_timeout(15000)
+    admin_login(ap)
+    ap.goto(f"{WEB}/admin")
+    card = ap.get_by_test_id("queue").locator("div.p-5", has_text=org).first
+    expect(card).to_be_visible()
+    expect(ap.get_by_test_id("audit-card")).to_contain_text("Intact")
+    s.page = ap
+    s.snap("Admin verification queue with intact audit chain")
+    card.get_by_role("button", name="More info / reject").click()
+    ap.get_by_label("Reason shown to the applicant").fill("Please upload the board resolution authorising campaigns.")
+    s.snap("Admin requests more information with a reason")
+    ap.get_by_role("button", name="Request more information").click()
+    expect(ap.get_by_role("status").first).to_contain_text("Decision recorded")
+    s.page = page
+    page.reload()
+    expect(page.get_by_test_id("verification-status")).to_contain_text("board resolution")
+    s.snap("Business sees the reviewer's reason and can resubmit")
+    page.get_by_role("button", name="Update and resubmit").click()
+    expect(page.get_by_test_id("verification-status")).to_contain_text("In review")
+    ap.reload()
+    ap.get_by_test_id("queue").locator("div.p-5", has_text=org).first.get_by_role("button", name="Approve").click()
+    expect(ap.get_by_role("status").first).to_contain_text("Approved")
+    page.reload()
+    expect(page.get_by_test_id("verification-status")).to_contain_text("Verified")
+    s.snap("Organisation verified")
+    ctx2.close()
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])
