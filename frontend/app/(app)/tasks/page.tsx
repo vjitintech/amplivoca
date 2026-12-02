@@ -30,6 +30,7 @@ function TaskCard({ t }: { t: any }) {
   const err = (e: unknown) => toast("err", (e as ApiError).message);
   const join = useMutation({ mutationFn: () => api<any>(`/campaigns/${t.campaign_id}/participations`, { body: { device_fingerprint: deviceFingerprint() } }), onSuccess: (r) => { refresh(); toast(r.flag ? "err" : "ok", r.flag ? "Your entry needs a quick review before you continue." : "You're in! Review the consent to start."); }, onError: err });
   const consent = useMutation({ mutationFn: () => api(`/participations/${p.id}/consent`, { body: {} }), onSuccess: () => { refresh(); toast("ok", "Thanks — you can start the task"); }, onError: err });
+  const withdraw = useMutation({ mutationFn: () => api(`/participations/${p.id}/withdraw`, { body: {} }), onSuccess: () => { refresh(); toast("ok", "You've withdrawn from this task"); }, onError: err });
   const submit = useMutation({ mutationFn: () => api<any>(`/participations/${p.id}/submit`, { body: f }), onSuccess: () => { refresh(); toast("ok", "Submitted — you'll be paid once it's verified"); }, onError: err });
   const step = !p ? 0 : p.status === "enrolled" ? 1 : p.status === "consented" ? 2 : 3;
   return (
@@ -55,11 +56,11 @@ function TaskCard({ t }: { t: any }) {
                 <div className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-5 w-5 text-brand-600" /> Before you start</div>
                 <ul className="space-y-1.5 text-[14px] text-slate-700">
                   <li>• We collect your answers and the evidence described: <span className="font-medium">{t.evidence_spec}</span></li>
-                  <li>• {t.from} sees your first name and answers — never your phone number.</li>
+                  <li>• {t.from} sees your first name, last initial and answers — never your phone number.</li>
                   <li>• You&apos;re paid {inr(t.incentive)} for completing the task honestly. Negative feedback is just as valuable.</li>
                   <li>• You can withdraw before submitting.</li>
                 </ul>
-                <Button onClick={() => consent.mutate()} loading={consent.isPending}>I agree — start task</Button>
+                <div className="flex gap-2"><Button onClick={() => consent.mutate()} loading={consent.isPending}>I agree — start task</Button><Button variant="ghost" onClick={() => withdraw.mutate()}>Withdraw</Button></div>
               </div>
             )}
             {p?.status === "flagged" && step < 3 && <div className="flex items-center gap-2 text-[14px] text-amber-800"><Lock className="h-4 w-4" />Your entry is being reviewed by the campaign lead.</div>}
@@ -72,11 +73,11 @@ function TaskCard({ t }: { t: any }) {
                 <Textarea label="What worked well?" name="what_worked" rows={2} value={f.what_worked} onChange={(e) => setF({ ...f, what_worked: e.target.value })} />
                 <Textarea label="What should be improved?" name="what_to_improve" rows={2} value={f.what_to_improve} onChange={(e) => setF({ ...f, what_to_improve: e.target.value })} />
                 <Textarea label="Evidence" name="evidence" rows={2} value={f.evidence} onChange={(e) => setF({ ...f, evidence: e.target.value })} placeholder={t.evidence_spec} />
-                <Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!f.rating}>Submit feedback</Button>
+                <div className="flex gap-2"><Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!f.rating}>Submit feedback</Button><Button variant="ghost" onClick={() => withdraw.mutate()}>Withdraw</Button></div>
               </div>
             )}
             {step === 3 && p.status !== "flagged" && (
-              <div className="flex items-center justify-between text-[14px]"><span>{p.status === "paid" ? `Verified — ${inr(t.incentive)} paid to you.` : p.status === "rejected" ? "This submission was not accepted." : "Submitted. Waiting for verification."}</span><StatusBadge status={p.status} /></div>
+              <div className="flex items-center justify-between text-[14px]"><span>{p.status === "paid" ? `Verified — ${inr(t.incentive)} paid to you.` : p.status === "rejected" ? "This submission was not accepted." : p.status === "withdrawn" ? "You withdrew from this task." : "Submitted. Waiting for verification."}</span><StatusBadge status={p.status} /></div>
             )}
           </motion.div>
         </AnimatePresence>

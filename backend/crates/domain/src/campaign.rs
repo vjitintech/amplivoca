@@ -21,7 +21,10 @@ pub fn participation_next(status: &str, event: &'static str) -> Result<&'static 
         ("submitted", "verify") | ("flagged", "verify") => "verified",
         ("submitted", "reject") | ("flagged", "reject") => "rejected",
         ("verified", "pay") => "paid",
-        (s, "flag") if s != "paid" && s != "rejected" => "flagged",
+        ("enrolled", "withdraw") | ("consented", "withdraw") | ("flagged", "withdraw") => {
+            "withdrawn"
+        }
+        (s, "flag") if !matches!(s, "paid" | "rejected" | "withdrawn") => "flagged",
         _ => return Err(DealError::Invalid(status.into(), event)),
     })
 }
@@ -132,6 +135,9 @@ mod tests {
         assert_eq!(participation_next("flagged", "verify"), Ok("verified"));
         assert_eq!(participation_next("verified", "pay"), Ok("paid"));
         assert!(participation_next("paid", "flag").is_err());
+        assert_eq!(participation_next("consented", "withdraw"), Ok("withdrawn"));
+        assert!(participation_next("submitted", "withdraw").is_err()); // after submitting, the answers are part of the study
+        assert!(participation_next("withdrawn", "flag").is_err());
     }
 
     #[test]

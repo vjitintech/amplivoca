@@ -547,7 +547,7 @@ pub async fn my_tasks(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Jso
     for c in &rows {
         let mine: Option<(Uuid, String)> = sqlx::query_as("SELECT id, status FROM participation WHERE campaign_id = $1 AND participant_profile = $2").bind(c.id).bind(ctx.profile_id).fetch_optional(&st.db).await?;
         let taken: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM participation WHERE campaign_id = $1 AND status <> 'rejected'",
+            "SELECT count(*) FROM participation WHERE campaign_id = $1 AND status NOT IN ('rejected','withdrawn')",
         )
         .bind(c.id)
         .fetch_one(&st.db)
@@ -600,7 +600,7 @@ pub async fn enrol(
         ));
     }
     let taken: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM participation WHERE campaign_id = $1 AND status <> 'rejected'",
+        "SELECT count(*) FROM participation WHERE campaign_id = $1 AND status NOT IN ('rejected','withdrawn')",
     )
     .bind(id)
     .fetch_one(&mut *tx)
@@ -739,7 +739,7 @@ pub async fn participants(
     .await?;
     Ok(Json(
         json!({ "items": rows.into_iter().map(|(pid, name, s, consent, rating, answers, at)| json!({
-        "id": pid, "name": name, "status": s, "consented": consent.is_some(), "rating": rating, "answers": answers, "joined_at": at
+        "id": pid, "name": short_name(&name), "status": s, "consented": consent.is_some(), "rating": rating, "answers": answers, "joined_at": at
     })).collect::<Vec<_>>(), "you": if c.owner_profile == ctx.profile_id { "owner" } else { "lead" } }),
     ))
 }
@@ -827,4 +827,189 @@ pub async fn verify_participation(
     Ok(Json(
         json!({ "id": pid, "status": "paid", "incentive_paid": inc }),
     ))
+}
+
+// ---------------- T14: withdrawal, report, close ----------------
+
+/// "Ravi Kumar" -> "Ravi K." — owners and leads see only what they need.
+pub fn short_name(full: &str) -> String {
+    let mut parts = full.split_whitespace();
+    match (parts.next(), parts.last()) {
+        (Some(f), Some(l)) => format!("{f} {}.", l.chars().next().unwrap_or(' ')),
+        (Some(f), None) => f.to_string(),
+        _ => "Participant".into(),
+    }
+}
+
+pub async fn withdraw(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(pid): Path<Uuid>,
+) -> AppResult<Json<Value>> {
+    let (_, status) = my_participation(&st, &ctx, pid).await?;
+    let next = participation_next(&status, "withdraw")?;
+    sqlx::query("UPDATE participation SET status = $2 WHERE id = $1")
+        .bind(pid)
+        .bind(next)
+        .execute(&st.db)
+        .await?;
+    Ok(Json(json!({ "id": pid, "status": next })))
+}
+
+async fn pool_balance<'e, E: sqlx::PgExecutor<'e>>(ex: E, cid: Uuid) -> AppResult<(i64, i64)> {
+    let (cr, dr): (Option<i64>, Option<i64>) = sqlx::query_as(
+        "SELECT sum(credit)::bigint, sum(debit)::bigint FROM ledger_entry WHERE account = $1",
+    )
+    .bind(format!("escrow:campaign:{cid}"))
+    .fetch_one(ex)
+    .await?;
+    Ok((cr.unwrap_or(0), cr.unwrap_or(0) - dr.unwrap_or(0)))
+}
+
+pub async fn report(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<Value>> {
+    let c = load_campaign(&st.db, id).await?;
+    if c.owner_profile != ctx.profile_id && c.lead_profile != Some(ctx.profile_id) {
+        return Err(AppError::NotFound);
+    }
+    let statuses: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT status, count(*) FROM participation WHERE campaign_id = $1 GROUP BY status",
+    )
+    .bind(id)
+    .fetch_all(&st.db)
+    .await?;
+    let n = |s: &[&str]| {
+        statuses
+            .iter()
+            .filter(|(k, _)| s.contains(&k.as_str()))
+            .map(|(_, v)| *v)
+            .sum::<i64>()
+    };
+    let joined = n(&[
+        "enrolled",
+        "consented",
+        "submitted",
+        "verified",
+        "paid",
+        "flagged",
+        "rejected",
+        "withdrawn",
+    ]);
+    let fb: Vec<(i32, Value, chrono::DateTime<chrono::Utc>, String)> = sqlx::query_as(
+        "SELECT f.rating, f.answers, f.created_at, p.status FROM feedback_response f JOIN participation p ON p.id = f.participation_id
+         WHERE p.campaign_id = $1 AND p.status NOT IN ('rejected') ORDER BY f.created_at",
+    )
+    .bind(id)
+    .fetch_all(&st.db)
+    .await?;
+    let mut dist = [0i64; 5];
+    for (r, ..) in &fb {
+        dist[(*r as usize).clamp(1, 5) - 1] += 1;
+    }
+    let sample = fb.len() as i64;
+    let avg = if sample > 0 {
+        Some((fb.iter().map(|f| f.0 as f64).sum::<f64>() / sample as f64 * 10.0).round() / 10.0)
+    } else {
+        None
+    };
+    let texts = |k: &str| {
+        fb.iter()
+            .filter_map(|f| f.1[k].as_str().map(str::to_string))
+            .collect::<Vec<_>>()
+    };
+    let theme_json = |v: Vec<(String, usize)>| {
+        v.into_iter()
+            .map(|(w, c)| json!({ "theme": w, "mentions": c }))
+            .collect::<Vec<_>>()
+    };
+    // Negative and mixed feedback is always preserved and shown.
+    let critical: Vec<Value> = fb.iter().filter(|f| f.0 <= 3).map(|f| json!({ "rating": f.0, "what_to_improve": f.1["what_to_improve"], "what_worked": f.1["what_worked"] })).collect();
+    let (funded, remaining) = pool_balance(&st.db, id).await?;
+    let paid: Option<i64> = sqlx::query_scalar("SELECT sum(credit)::bigint FROM ledger_entry e JOIN ledger_txn t ON t.id = e.txn_id WHERE t.kind = 'incentive' AND t.reference IN (SELECT 'participation:' || id FROM participation WHERE campaign_id = $1) AND e.account LIKE 'payable:%'")
+        .bind(id)
+        .fetch_one(&st.db)
+        .await?;
+    let period = (fb.first().map(|f| f.2), fb.last().map(|f| f.2));
+    Ok(Json(json!({
+        "campaign_id": id, "title": c.title, "status": c.status, "cities": c.cities,
+        "funnel": { "target": c.target_participants, "joined": joined, "consented": n(&["consented", "submitted", "verified", "paid"]),
+                    "submitted": n(&["submitted", "verified", "paid", "flagged"]) , "verified_paid": n(&["verified", "paid"]), "flagged": n(&["flagged"]), "rejected": n(&["rejected"]), "withdrawn": n(&["withdrawn"]) },
+        "ratings": { "average": avg, "distribution": dist },
+        "themes": { "what_worked": theme_json(domain::campaign::themes(&texts("what_worked"), 6)), "to_improve": theme_json(domain::campaign::themes(&texts("what_to_improve"), 6)) },
+        "critical_feedback": critical,
+        "method": { "sample_size": sample, "collected_from": period.0, "collected_to": period.1, "completion_rule": c.completion_rule,
+                    "caution": if sample < 30 { Some(format!("Small sample (n = {sample}). Treat findings as directional, not representative of the whole market.")) } else { None },
+                    "note": "Participants were paid for completing the task, not for positive feedback. All responses are included regardless of sentiment." },
+        "money": { "pool_funded": funded, "incentives_paid": paid.unwrap_or(0), "pool_remaining": remaining }
+    })))
+}
+
+pub async fn close(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<Value>> {
+    let mut tx = st.db.begin().await?;
+    let c: CampaignRow = sqlx::query_as(&format!(
+        "SELECT {COLS} FROM campaign WHERE id = $1 FOR UPDATE"
+    ))
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?;
+    owner_of(&c, &ctx)?;
+    let pending: i64 = sqlx::query_scalar("SELECT count(*) FROM participation WHERE campaign_id = $1 AND status IN ('submitted','flagged')").bind(id).fetch_one(&mut *tx).await?;
+    if pending > 0 {
+        return Err(AppError::Conflict(format!(
+            "{pending} submission(s) still need verification before closing."
+        )));
+    }
+    let next = campaign_next(&c.status, "close")?;
+    let (_, remaining) = pool_balance(&mut *tx, id).await?;
+    if remaining > 0 {
+        post_ledger(
+            &mut tx,
+            "refund",
+            &format!("campaign:{id}"),
+            &format!("pool-refund:{id}"),
+            &[
+                line(&format!("escrow:campaign:{id}"), remaining, 0),
+                line(&format!("refund:{}", c.owner_profile), 0, remaining),
+            ],
+        )
+        .await?;
+    }
+    sqlx::query("UPDATE campaign SET status = $2 WHERE id = $1")
+        .bind(id)
+        .bind(next)
+        .execute(&mut *tx)
+        .await?;
+    if let Some(lead) = c.lead_profile {
+        sqlx::query("UPDATE lead_profile SET completed_campaigns = completed_campaigns + 1 WHERE profile_id = $1").bind(lead).execute(&mut *tx).await?;
+    }
+    audit::record(
+        &mut tx,
+        Some(ctx.account_id),
+        "campaign.closed",
+        &format!("campaign:{id}"),
+        json!({ "refunded": remaining }),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(
+        json!({ "id": id, "status": next, "refunded_unused_incentives": remaining }),
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn short_names_hide_surnames() {
+        assert_eq!(super::short_name("Ravi Kumar"), "Ravi K.");
+        assert_eq!(super::short_name("Lakshmi Devi Reddy"), "Lakshmi R.");
+        assert_eq!(super::short_name("Imran"), "Imran");
+        assert_eq!(super::short_name("  "), "Participant");
+    }
 }

@@ -708,14 +708,53 @@ def t13_participants(page, s):
     browser_as(lp, lead, "lead")
     lp.goto(f"{WEB}/campaigns/{cid}")
     lp.get_by_role("button", name="participants").click()
-    expect(lp.get_by_test_id("participants")).to_contain_text("Ravi Kumar")
+    expect(lp.get_by_test_id("participants")).to_contain_text("Ravi K.")  # T14+: short names only
     s.page = lp
-    s.snap("Lead reviews submissions (names and answers only — no phone numbers)")
-    lp.get_by_test_id("participants").locator("div.p-4", has_text="Ravi Kumar").get_by_role("button", name="Verify & pay").click()
-    expect(lp.get_by_test_id("participants").locator("div.p-4", has_text="Ravi Kumar")).to_contain_text("Paid")
+    s.snap("Lead reviews submissions (first name, last initial and answers only — no phone numbers)")
+    lp.get_by_test_id("participants").locator("div.p-4", has_text="Ravi K.").get_by_role("button", name="Verify & pay").click()
+    expect(lp.get_by_test_id("participants").locator("div.p-4", has_text="Ravi K.")).to_contain_text("Paid")
     s.snap("Verified: ₹200 incentive paid from the funded pool")
     s.page = page
     ctx2.close(); ctx3.close()
+
+
+# ---------------- T14 ----------------
+@journey("T14", "Campaign report: funnel, ratings, themes, critical feedback, method; close and refund")
+def t14_report(page, s):
+    b, lead, cid = api_recruiting(target=12)
+    bp = b["pids"]["business"]
+    api_call(b, "POST", f"/campaigns/{cid}/fund-incentives", {}, bp)
+    answers = [
+        (4, "Lessons are short and the Telugu audio is clear", "OTP took two minutes to arrive"),
+        (2, "Content is good", "OTP never arrived; signup failed twice on Jio network"),
+        (5, "Loved the short lessons and quizzes", "Add offline download for lessons"),
+        (3, "Clear Telugu explanations", "Signup form asks too many details; OTP slow"),
+        (4, "Quizzes after lessons help", "Dark mode for night study"),
+        (1, "Nothing worked for me", "Could not finish signup — OTP error every time"),
+        (4, "Short lessons fit my bus commute", "Offline download would help on weak network"),
+    ]
+    names = ["Ravi Kumar", "Lakshmi Devi", "Imran Shaikh", "Sravani Rao", "Arun Naidu", "Fatima Begum", "Kiran Goud"]
+    for (rating, w, imp), name in zip(answers, names):
+        x = api_participant(name)
+        pid = api_call(x, "POST", f"/campaigns/{cid}/participations", {"device_fingerprint": uuid.uuid4().hex}, x["pids"]["participant"])["id"]
+        api_call(x, "POST", f"/participations/{pid}/consent", {}, x["pids"]["participant"])
+        api_call(x, "POST", f"/participations/{pid}/submit", {"rating": rating, "what_worked": w, "what_to_improve": imp, "evidence": f"Lesson-complete screenshot {name}"}, x["pids"]["participant"])
+    for p in api_call(lead, "GET", f"/campaigns/{cid}/participations", profile=lead["pids"]["lead"])["items"]:
+        api_call(lead, "POST", f"/participations/{p['id']}/verify", {"approve": True}, lead["pids"]["lead"])
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/campaigns/{cid}")
+    page.get_by_role("button", name="report").click()
+    expect(page.get_by_test_id("report")).to_contain_text("n = 7")
+    page.wait_for_timeout(900)
+    s.snap("Report: funnel against target, rating distribution and small-sample caution")
+    page.get_by_test_id("themes-improve").scroll_into_view_if_needed()
+    expect(page.get_by_test_id("themes-improve")).to_contain_text("otp")
+    s.snap("Recurring themes: OTP and sign-up issues dominate 'what to improve'")
+    page.get_by_test_id("critical").scroll_into_view_if_needed()
+    s.snap("Critical and mixed feedback preserved in full")
+    page.get_by_role("button", name="Close campaign and refund unused").click()
+    expect(page.get_by_role("status").first).to_contain_text("refunded")
+    s.snap("Closed: unused incentives (5 × ₹223.60) refunded to the business")
 
 
 def main():

@@ -95,6 +95,9 @@ pub fn router(state: AppState) -> Router {
         .route("/participations/{id}/consent", post(routes::division_b::consent))
         .route("/participations/{id}/submit", post(routes::division_b::submit))
         .route("/participations/{id}/verify", post(routes::division_b::verify_participation))
+        .route("/participations/{id}/withdraw", post(routes::division_b::withdraw))
+        .route("/campaigns/{id}/report", get(routes::division_b::report))
+        .route("/campaigns/{id}/close", post(routes::division_b::close))
         // @routes-end
         ;
 
