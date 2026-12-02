@@ -103,3 +103,18 @@ def make_creator(name, bio, tags, city, platforms, followers=50_000, er=4.0, rat
 BRIEF = {"title": "Launch reels for Telugu coding app", "objective": "Drive installs among college students learning to code in Telugu.",
          "category": "technology", "platforms": ["instagram"], "cities": ["hyderabad"], "formats": ["reel"],
          "budget_min": 1_000_000, "budget_max": 3_000_000, "visibility": "public"}
+
+
+def make_deal():
+    """Business + creator with an accepted invitation: returns (business, creator, deal_id)."""
+    c = make_creator("Deal Creator " + uuid.uuid4().hex[:4], "Tech", ["technology"], "Hyderabad", ["instagram"])
+    b = approved_business()
+    brief = b.post("/briefs", BRIEF).json()
+    inv = b.post(f"/briefs/{brief['id']}/invitations", {"creator_profile": c.profile}).json()
+    deal = c.post(f"/invitations/{inv['id']}/respond", {"accept": True}).json()["deal_id"]
+    return b, c, deal
+
+
+def future(days=14):
+    import datetime
+    return (datetime.date.today() + datetime.timedelta(days=days)).isoformat()

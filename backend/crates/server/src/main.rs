@@ -62,6 +62,14 @@ pub fn router(state: AppState) -> Router {
         .route("/briefs/{id}/invitations", post(routes::division_a::invite))
         .route("/invitations/mine", get(routes::division_a::my_invitations))
         .route("/invitations/{id}/respond", post(routes::division_a::respond))
+        .route("/deals/mine", get(routes::deal_room::my_deals))
+        .route("/deals/{id}", get(routes::deal_room::get_deal))
+        .route("/deals/{id}/messages", get(routes::deal_room::list_messages).post(routes::deal_room::post_message))
+        .route("/deals/{id}/offers", post(routes::deal_room::make_offer))
+        .route("/offers/{id}/counter", post(routes::deal_room::counter_offer))
+        .route("/offers/{id}/reject", post(routes::deal_room::reject_offer))
+        .route("/offers/{id}/accept", post(routes::deal_room::accept_offer))
+        .route("/ws", get(routes::deal_room::ws))
         // @routes-end
         ;
 

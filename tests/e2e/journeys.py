@@ -421,9 +421,66 @@ def t07_invite(page, s):
     s.page = cp
     s.snap("Creator inbox: invitation with brand, budget and message")
     card.get_by_role("button", name="Accept").click()
-    expect(cp.get_by_test_id("deal-placeholder")).to_be_visible()
+    expect(cp.get_by_test_id("stepper")).to_be_visible()  # T08+: acceptance lands in the live Deal Room
+    expect(cp.get_by_role("heading", level=1)).to_contain_text("Launch reels")
     s.snap("Accepted: deal created")
     s.page = page
+    ctx2.close()
+
+
+# ---------------- T08 ----------------
+import datetime
+
+
+def api_deal(b_name="Vijay Kumar", org="Endoxous Learning Pvt Ltd"):
+    seed_creators()
+    b = api_business(b_name, org)
+    brief = api_brief(b)
+    kiran = SEEDED["list"][0]
+    inv = api_call(b, "POST", f"/briefs/{brief['id']}/invitations", {"creator_profile": kiran["pids"]["creator"], "message": "Hi Kiran!"}, b["pids"]["business"])
+    deal = api_call(kiran, "POST", f"/invitations/{inv['id']}/respond", {"accept": True}, kiran["pids"]["creator"])["deal_id"]
+    return b, kiran, deal
+
+
+@journey("T08", "Live chat and offer negotiation lock agreed terms")
+def t08_deal_room(page, s):
+    b, kiran, deal = api_deal()
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/deals/{deal}")
+    expect(page.get_by_test_id("live")).to_contain_text("Live")
+    ctx2 = page.context.browser.new_context(viewport={"width": 1440, "height": 900})
+    cp = ctx2.new_page()
+    cp.set_default_timeout(15000)
+    browser_as(cp, kiran, "creator")
+    cp.goto(f"{WEB}/deals/{deal}")
+    expect(cp.get_by_test_id("live")).to_contain_text("Live")
+    page.get_by_label("Message").fill("Hi Kiran! Could you do 2 reels in Telugu for our launch week?")
+    page.get_by_role("button", name="Send").click()
+    expect(cp.get_by_test_id("messages")).to_contain_text("2 reels in Telugu")  # arrives live, no refresh
+    cp.get_by_label("Message").fill("Absolutely — I can add 3 stories too. Sending an offer now.")
+    cp.get_by_role("button", name="Send").click()
+    expect(page.get_by_test_id("messages")).to_contain_text("3 stories too")
+    s.snap("Deal Room: live chat delivered instantly to both parties")
+    cp.get_by_role("button", name="Make an offer").click()
+    cp.get_by_label("Amount (₹)").fill("25000")
+    cp.get_by_label("Due date").fill((datetime.date.today() + datetime.timedelta(days=14)).isoformat())
+    cp.get_by_label("Scope").fill("2 Instagram reels (30–45s) + 3 stories, Telugu voiceover")
+    cp.get_by_role("button", name="Send offer").click()
+    expect(page.get_by_test_id("offers")).to_contain_text("₹25,000")
+    page.get_by_test_id("offers").get_by_role("button", name="Counter").click()
+    page.get_by_label("Amount (₹)").fill("22000")
+    s.snap("Business counters the creator's ₹25,000 offer")
+    page.get_by_role("button", name="Send counteroffer").click()
+    expect(cp.get_by_test_id("offers")).to_contain_text("₹22,000")
+    cp.get_by_test_id("offers").get_by_role("button", name="Accept").click()
+    cp.get_by_label("Usage rights").fill("Organic use on brand handles for 6 months")
+    s.page = cp
+    s.snap("Creator accepts the counteroffer and confirms deliverables, rights and review window")
+    cp.get_by_role("button", name="Accept and lock terms").click()
+    expect(cp.get_by_test_id("terms")).to_contain_text("Version 1")
+    expect(page.get_by_test_id("terms")).to_contain_text("Organic use")  # pushed live to the business
+    s.page = page
+    s.snap("Terms locked for both parties; milestone created; stepper advanced")
     ctx2.close()
 
 

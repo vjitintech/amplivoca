@@ -1,3 +1,4 @@
+pub mod deal_room;
 pub mod division_a;
 pub mod health;
 pub mod identity;
