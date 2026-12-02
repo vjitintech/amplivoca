@@ -126,3 +126,22 @@ def agreed_deal(amount=2_200_000, review_days=5):
     o = c.post(f"/deals/{deal}/offers", {"amount": amount, "scope": "2 Instagram reels + 3 stories", "due_on": future()}).json()["offers"][0]
     v = b.post(f"/offers/{o['id']}/accept", {"deliverables": "2 reels + 3 stories with #ad disclosure", "review_days": review_days}).json()
     return b, c, deal, v["milestones"][0]["id"]
+
+
+CAMPAIGN = {"title": "Usability test of Telugu learning app", "objective": "Find onboarding friction for first-time learners in Telangana.",
+            "kind": "app_testing", "cities": ["Hyderabad", "Warangal"], "task_spec": "Install the app, finish lesson 1 and answer a 6-question survey.",
+            "evidence_spec": "Lesson-complete screenshot and survey answers", "completion_rule": "Installed, lesson 1 completed and survey submitted",
+            "target_participants": 4, "incentive_per_participant": 20_000, "lead_fee": 2_000_000, "starts_on": None, "ends_on": None}
+
+
+def campaign_body(**kw):
+    import datetime
+    b = dict(CAMPAIGN, starts_on=datetime.date.today().isoformat(), ends_on=(datetime.date.today() + datetime.timedelta(days=21)).isoformat())
+    b.update(kw)
+    return b
+
+
+def make_lead(name="Sunita Reddy", lead_type="group", coverage=("hyderabad", "warangal"), capacity=150):
+    l = with_role("lead", name)
+    assert l.put("/leads/me", {"lead_type": lead_type, "coverage": list(coverage), "capacity": capacity, "experience": "College volunteer network"}).status_code == 200
+    return l

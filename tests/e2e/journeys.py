@@ -599,6 +599,51 @@ def t11_rating(page, s):
     s.snap("Creator profile track record: rating, completed deals and completion rate")
 
 
+# ---------------- T12 ----------------
+def api_lead(name="Sunita Reddy", lead_type="group", coverage=("hyderabad", "warangal"), capacity=150):
+    d = api_user(name, ["lead"])
+    api_call(d, "PUT", "/leads/me", {"lead_type": lead_type, "coverage": list(coverage), "capacity": capacity, "experience": "Runs a 400-member student volunteer network across Telangana."}, d["pids"]["lead"])
+    return d
+
+
+@journey("T12", "Business publishes a campaign; leads apply; best-fit lead selected")
+def t12_campaign(page, s):
+    b = api_business("Vijay Kumar", "Endoxous Learning Pvt Ltd")
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/campaigns/new")
+    page.get_by_label("Title").fill("Usability test of our Telugu learning app")
+    page.get_by_label("Objective").fill("Find where first-time learners in Telangana get stuck during sign-up and lesson 1.")
+    page.get_by_label("Cities").fill("hyderabad, warangal")
+    s.snap("Campaign wizard step 1 with live budget breakdown")
+    page.get_by_role("button", name="Continue").click()
+    page.get_by_label("Participant task").fill("Install the app, complete lesson 1, then answer a 6-question survey about the experience.")
+    page.get_by_label("Evidence of completion").fill("Lesson-complete screenshot and submitted survey.")
+    page.get_by_label("What counts as a completed participant").fill("Installed, completed lesson 1 and submitted the survey — an install alone does not count.")
+    page.get_by_role("button", name="Continue").click()
+    page.get_by_label("Participants needed").fill("50")
+    page.get_by_label("Incentive each (₹)").fill("200")
+    page.get_by_label("Lead fee (₹)").fill("15000")
+    page.get_by_label("Lead type").select_option("group")
+    expect(page.get_by_test_id("money-breakdown")).to_contain_text("27,950")
+    s.snap("Step 3: ₹15,000 lead fee + 50 × ₹200 incentives + 10% fee (₹2,500) + 18% GST on the fee (₹450) = ₹27,950")
+    page.get_by_role("button", name="Publish campaign").click()
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Usability test")
+    cid = page.url.rsplit("/", 1)[-1]
+    s.snap("Published campaign: task, evidence, completion rule and budget")
+    for name, cov, cap in [("Sunita Reddy", ("hyderabad", "warangal"), 150), ("Campus Connect Collective", ("hyderabad",), 40)]:
+        l = api_lead(name, "group", cov, cap)
+        api_call(l, "POST", f"/campaigns/{cid}/applications", {"plan": "Recruit through 3 engineering-college coding clubs; daily check-ins; I verify every screenshot before it is submitted.", "proposed_fee": 1_500_000 if cap > 100 else 1_200_000}, l["pids"]["lead"])
+    page.reload()
+    page.get_by_role("button", name="leads").click()
+    expect(page.get_by_test_id("applications")).to_contain_text("Sunita Reddy")
+    s.snap("Lead applications ranked by coverage, capacity and track record")
+    page.get_by_test_id("applications").locator("div.p-5").first.get_by_role("button", name="Select lead").click()
+    expect(page.get_by_test_id("applications")).to_contain_text("Selected")
+    page.get_by_role("button", name="overview").click()
+    expect(page.get_by_text("Lead agreement in the Deal Room")).to_be_visible()
+    s.snap("Lead selected: agreement opens in the Deal Room")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

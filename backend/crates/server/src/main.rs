@@ -83,6 +83,12 @@ pub fn router(state: AppState) -> Router {
         .route("/admin/jobs/review-expiry", post(routes::disputes::trigger_review_expiry))
         .route("/deals/{id}/ratings", post(routes::reputation::rate))
         .route("/profiles/{id}/reputation", get(routes::reputation::reputation))
+        .route("/campaigns/budget-preview", get(routes::division_b::budget_preview))
+        .route("/campaigns", post(routes::division_b::create_campaign).get(routes::division_b::list_campaigns))
+        .route("/campaigns/{id}", get(routes::division_b::get_campaign))
+        .route("/campaigns/{id}/publish", post(routes::division_b::publish))
+        .route("/campaigns/{id}/applications", post(routes::division_b::apply).get(routes::division_b::applications))
+        .route("/applications/{id}/select", post(routes::division_b::select_lead))
         // @routes-end
         ;
 

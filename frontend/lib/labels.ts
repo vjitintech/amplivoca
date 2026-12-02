@@ -1,0 +1,1 @@
+export const KIND_LABEL: Record<string, string> = { app_testing: "App testing", product_trial: "Product trial", research: "Customer research", sampling: "Product sampling", activation: "Local activation", mystery_shopping: "Mystery shopping" };
