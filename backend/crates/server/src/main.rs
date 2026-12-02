@@ -3,6 +3,7 @@
 mod audit;
 mod auth;
 mod error;
+mod limits;
 mod realtime;
 mod routes;
 mod state;
@@ -116,6 +117,28 @@ pub fn router(state: AppState) -> Router {
 
     Router::new()
         .nest("/api/v1", api)
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            limits::rate_limit,
+        ))
+        .layer(axum::middleware::from_fn(limits::request_id))
+        .layer(tower_http::limit::RequestBodyLimitLayer::new(1024 * 1024))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static("max-age=31536000; includeSubDomains"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_FRAME_OPTIONS,
+            HeaderValue::from_static("DENY"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("default-src 'none'; frame-ancestors 'none'"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::HeaderName::from_static("permissions-policy"),
+            HeaderValue::from_static("camera=(), microphone=(), geolocation=()"),
+        ))
         .layer(SetResponseHeaderLayer::overriding(
             header::X_CONTENT_TYPE_OPTIONS,
             HeaderValue::from_static("nosniff"),
@@ -141,10 +164,13 @@ async fn main() -> anyhow_free::Result {
         .connect(&url)
         .await?;
     sqlx::migrate!("../../migrations").run(&db).await?;
+    let cfg = Config::from_env();
+    let limiter = limits::RateLimiter::new(cfg.rate_per_min, std::time::Duration::from_secs(60));
     let state = AppState {
         db,
-        cfg: Arc::new(Config::from_env()),
+        cfg: Arc::new(cfg),
         hub: Default::default(),
+        limiter,
     };
     routes::disputes::spawn_jobs(state.clone());
     routes::identity::seed_dev(&state)

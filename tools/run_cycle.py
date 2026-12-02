@@ -55,7 +55,7 @@ def reset_db():
 
 def start_api():
     sh("cargo build -q -p server", BACKEND, check=True)
-    env = dict(os.environ, DATABASE_URL=DB, APP_ENV="dev", BIND="127.0.0.1:8080", RUST_LOG="warn")
+    env = dict(os.environ, DATABASE_URL=DB, APP_ENV="dev", BIND="127.0.0.1:8080", RUST_LOG="warn", RATE_LIMIT_PER_MIN="1000000")
     log = open("/tmp/api.log", "w")
     proc = subprocess.Popen([str(BACKEND / "target/debug/server")], cwd=BACKEND, env=env, stdout=log, stderr=log, preexec_fn=os.setsid)
     for _ in range(120):

@@ -56,6 +56,7 @@ export default function AdminPage() {
                     {c.organisation && <> · {c.organisation.entity_type} · PAN <span className="font-mono">{c.organisation.pan ?? "—"}</span>{c.organisation.cin && <> · CIN <span className="font-mono">{c.organisation.cin}</span></>}</>}
                   </div>
                   {c.reason && <div className="mt-2 text-[13px] text-amber-800">Reason: {c.reason}</div>}
+                  {c.risk_flags?.map((f: string) => <div key={f} className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1 text-[12.5px] font-medium text-red-700" data-testid="risk-flag"><ShieldAlert className="h-3.5 w-3.5" />{f} — review before approving</div>)}
                 </div>
                 {c.status === "pending" && (
                   <div className="flex gap-2">

@@ -204,9 +204,10 @@ pub async fn queue(
 ) -> AppResult<Json<Value>> {
     ctx.require(&["admin"])?;
     let status = q.status.unwrap_or_else(|| "pending".into());
-    let rows: Vec<(Uuid, Uuid, String, String, String, Option<String>, chrono::DateTime<chrono::Utc>, String, Option<String>, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let rows: Vec<(Uuid, Uuid, String, String, String, Option<String>, chrono::DateTime<chrono::Utc>, String, Option<String>, Option<String>, Option<String>, Option<String>, i64)> = sqlx::query_as(
         "SELECT vc.id, vc.profile_id, vc.check_type, vc.status, rp.role, vc.reason, vc.created_at, a.display_name,
-                o.legal_name, o.entity_type, o.pan, o.cin
+                o.legal_name, o.entity_type, o.pan, o.cin,
+                (SELECT count(*) FROM organisation o2 WHERE o.pan IS NOT NULL AND o2.pan = o.pan AND o2.id <> o.id)
          FROM verification_case vc JOIN role_profile rp ON rp.id = vc.profile_id JOIN account a ON a.id = rp.account_id
          LEFT JOIN organisation o ON o.owner_profile = vc.profile_id
          WHERE vc.status = $1 ORDER BY vc.created_at ASC LIMIT 200",
@@ -215,9 +216,10 @@ pub async fn queue(
     .fetch_all(&st.db)
     .await?;
     Ok(Json(
-        json!({ "items": rows.into_iter().map(|(id, pid, ct, s, role, reason, at, name, ln, et, pan, cin)| json!({
+        json!({ "items": rows.into_iter().map(|(id, pid, ct, s, role, reason, at, name, ln, et, pan, cin, dup)| json!({
         "id": id, "profile_id": pid, "check_type": ct, "status": s, "role": role, "reason": reason, "created_at": at, "display_name": name,
-        "organisation": ln.map(|l| json!({ "legal_name": l, "entity_type": et, "pan": pan, "cin": cin }))
+        "organisation": ln.map(|l| json!({ "legal_name": l, "entity_type": et, "pan": pan, "cin": cin })),
+        "risk_flags": if dup > 0 { vec![format!("PAN also used by {dup} other organisation(s)")] } else { vec![] }
     })).collect::<Vec<_>>() }),
     ))
 }

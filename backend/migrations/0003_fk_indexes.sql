@@ -1,0 +1,24 @@
+-- 0003: indexes on foreign keys and hot filters (found by the T16 latency check).
+CREATE INDEX IF NOT EXISTS social_account_profile_idx ON social_account (profile_id);
+CREATE INDEX IF NOT EXISTS role_profile_account_idx ON role_profile (account_id);
+CREATE INDEX IF NOT EXISTS brief_owner_idx ON brief (owner_profile, created_at DESC);
+CREATE INDEX IF NOT EXISTS invitation_creator_idx ON invitation (creator_profile, status);
+CREATE INDEX IF NOT EXISTS deal_owner_idx ON deal (owner_profile, status);
+CREATE INDEX IF NOT EXISTS deal_provider_idx ON deal (provider_profile, status);
+CREATE INDEX IF NOT EXISTS deal_source_idx ON deal (source_id);
+CREATE INDEX IF NOT EXISTS offer_deal_idx ON offer (deal_id, created_at);
+CREATE INDEX IF NOT EXISTS milestone_deal_idx ON milestone (deal_id, status);
+CREATE INDEX IF NOT EXISTS milestone_review_idx ON milestone (review_deadline) WHERE status = 'submitted';
+CREATE INDEX IF NOT EXISTS evidence_milestone_idx ON evidence_item (milestone_id);
+CREATE INDEX IF NOT EXISTS dispute_milestone_idx ON dispute (milestone_id);
+CREATE INDEX IF NOT EXISTS rating_ratee_idx ON rating (ratee);
+CREATE INDEX IF NOT EXISTS campaign_owner_idx ON campaign (owner_profile, status);
+CREATE INDEX IF NOT EXISTS campaign_status_idx ON campaign (status);
+CREATE INDEX IF NOT EXISTS lead_application_campaign_idx ON lead_application (campaign_id, status);
+CREATE INDEX IF NOT EXISTS participation_campaign_idx ON participation (campaign_id, status);
+CREATE INDEX IF NOT EXISTS participation_participant_idx ON participation (participant_profile);
+CREATE INDEX IF NOT EXISTS verification_case_status_idx ON verification_case (status, created_at);
+CREATE INDEX IF NOT EXISTS organisation_owner_idx ON organisation (owner_profile);
+CREATE INDEX IF NOT EXISTS organisation_pan_idx ON organisation (pan);
+CREATE INDEX IF NOT EXISTS ledger_txn_reference_idx ON ledger_txn (reference);
+CREATE INDEX IF NOT EXISTS creator_profile_rank_idx ON creator_profile (engagement_rate DESC NULLS LAST) WHERE available;

@@ -803,6 +803,35 @@ def t15_mobile(page, s):
     s.snap("Mobile role switcher")
 
 
+# ---------------- T16 ----------------
+@journey("T16", "Web performance budget and security headers on key pages")
+def t16_perf(page, s):
+    results = []
+    for path in ["/", "/login"]:
+        resp = page.goto(WEB + path, wait_until="load")
+        h = resp.headers
+        assert "frame-ancestors 'none'" in h["content-security-policy"] and h["x-frame-options"] == "DENY"
+        lcp = page.evaluate("""() => new Promise(r => { new PerformanceObserver(l => { const e = l.getEntries(); r(e[e.length-1].startTime); }).observe({type: 'largest-contentful-paint', buffered: true}); setTimeout(() => r(-1), 3000); })""")
+        cls = page.evaluate("""() => new Promise(r => { let v = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) v += e.value; }).observe({type: 'layout-shift', buffered: true}); setTimeout(() => r(v), 1200); })""")
+        results.append((path, lcp, cls))
+        assert 0 < lcp < 2000, f"LCP {lcp} ms on {path}"
+        assert cls < 0.05, f"CLS {cls} on {path}"
+    page.goto(WEB)
+    page.evaluate("r => { const d = document.createElement('div'); d.id='perf'; d.style.cssText='position:fixed;bottom:24px;left:24px;z-index:99;background:#0f172a;color:#fff;padding:14px 18px;border-radius:14px;font:500 14px Inter;box-shadow:0 10px 30px rgba(0,0,0,.25)'; d.innerHTML = r.map(x => `${x[0]} — LCP ${Math.round(x[1])} ms · CLS ${x[2].toFixed(3)}`).join('<br>') + '<br><span style=opacity:.7>Budget: LCP < 2000 ms, CLS < 0.05 · CSP and frame protection on</span>'; document.body.appendChild(d); }", results)
+    s.snap("Measured in headless Chrome: Largest Contentful Paint and layout shift within budget")
+
+
+@journey("T16", "Admin sees duplicate-PAN risk flag before approving")
+def t16_risk(page, s):
+    for name in ["Lotus Foods", "Lotus Foods Retail"]:
+        d = api_user("Owner " + name, ["business"])
+        api_call(d, "POST", "/organisations", {"legal_name": f"{name} Pvt Ltd", "entity_type": "company", "cin": "U15400TG2021PTC654321", "pan": "LOTUS4321F"}, d["pids"]["business"])
+    as_admin(page)
+    page.goto(f"{WEB}/admin")
+    expect(page.get_by_test_id("risk-flag").first).to_contain_text("PAN also used by 1 other")
+    s.snap("Verification queue: same PAN on two organisations flagged for review")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])
