@@ -47,9 +47,15 @@ export default function DealRoom({ params }: { params: Promise<{ id: string }> }
       <div className="grid gap-6 xl:grid-cols-[1.25fr_1fr]">
         <Chat dealId={id} me={d.you === "owner" ? d.owner.profile_id : d.provider.profile_id} names={{ [d.owner.profile_id]: d.owner.name, [d.provider.profile_id]: d.provider.name }} />
         <div className="space-y-6">
-          <Offers d={d} />
-          {d.terms && <Terms t={d.terms} />}
-          <Milestones d={d} />
+          {d.terms ? (
+            <>
+              <Milestones d={d} />
+              <Terms t={d.terms} />
+              <Offers d={d} />
+            </>
+          ) : (
+            <Offers d={d} />
+          )}
         </div>
       </div>
     </div>

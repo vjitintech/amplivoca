@@ -121,7 +121,6 @@ pub struct MilestoneRow {
     pub deal_id: Uuid,
     pub amount: i64,
     pub status: String,
-    #[allow(dead_code)] // TEMP(T9): read by disputes in T10
     pub deadline: Option<chrono::DateTime<chrono::Utc>>,
 }
 

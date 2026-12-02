@@ -76,6 +76,11 @@ pub fn router(state: AppState) -> Router {
         .route("/milestones/{id}/money", get(routes::payments::milestone_money))
         .route("/admin/ledger", get(routes::payments::admin_ledger))
         .route("/webhooks/payments", post(routes::payments::webhook))
+        .route("/disputes/rules", get(routes::disputes::rules))
+        .route("/milestones/{id}/dispute", post(routes::disputes::open_dispute))
+        .route("/admin/disputes", get(routes::disputes::admin_list))
+        .route("/admin/disputes/{id}/decide", post(routes::disputes::admin_decide))
+        .route("/admin/jobs/review-expiry", post(routes::disputes::trigger_review_expiry))
         // @routes-end
         ;
 
@@ -123,6 +128,7 @@ async fn main() -> anyhow_free::Result {
         cfg: Arc::new(Config::from_env()),
         hub: Default::default(),
     };
+    routes::disputes::spawn_jobs(state.clone());
     routes::identity::seed_dev(&state)
         .await
         .map_err(|e| e.to_string())?;

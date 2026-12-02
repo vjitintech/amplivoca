@@ -533,6 +533,51 @@ def t09_money(page, s):
     ctx2.close()
 
 
+# ---------------- T10 ----------------
+def as_admin(page):
+    a = admin_sess()
+    page.goto(WEB)
+    page.evaluate("s => localStorage.setItem('ubgm.session', JSON.stringify(s))",
+                  {"access_token": a["access_token"], "refresh_token": a["refresh_token"], "account": a["account"], "profiles": a["profiles"], "active_profile": a["pid"]})
+
+
+@journey("T10", "Business disputes a submission; admin decides a 60% partial release")
+def t10_dispute(page, s):
+    b, kiran, deal = api_agreed()
+    mid = api_call(b, "GET", f"/deals/{deal}", profile=b["pids"]["business"])["milestones"][0]["id"]
+    api_call(b, "POST", f"/milestones/{mid}/fund", {}, b["pids"]["business"])
+    api_call(kiran, "POST", f"/milestones/{mid}/evidence", {"description": "Reel 1 (38s) and reel 2 (12s) published with #ad; 3 stories posted.", "url": "https://instagram.com/p/C9xYz12"}, kiran["pids"]["creator"])
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/deals/{deal}")
+    page.get_by_role("button", name="Raise dispute").click()
+    page.get_by_label("Which agreed rule was not met?").select_option("quality_below_spec")
+    page.get_by_label("What is wrong, with specific evidence").fill("Reel 2 is only 12 seconds; the agreed checklist says 30–45 seconds per reel.")
+    s.snap("Dispute must cite an agreed rule and specific evidence")
+    page.get_by_role("button", name="Raise dispute").last.click()
+    expect(page.get_by_test_id("dispute-info")).to_contain_text("Under review")
+    expect(page.get_by_text("A milestone is under dispute")).to_be_visible()
+    s.snap("Disputed: funds for this milestone stay held")
+    ctx2 = page.context.browser.new_context(viewport={"width": 1440, "height": 900})
+    ap = ctx2.new_page()
+    ap.set_default_timeout(15000)
+    as_admin(ap)
+    ap.goto(f"{WEB}/admin/disputes")
+    card = ap.get_by_test_id("disputes").locator("div.p-6").first
+    expect(card).to_contain_text("12 seconds")
+    card.locator("input[type=range]").fill("60")
+    card.get_by_label("Decision note (shared with both parties)").fill("Reel 1 met the checklist; reel 2 did not. 60% released.")
+    s.page = ap
+    s.snap("Admin weighs agreed terms, evidence and reason; sets a 60% partial release")
+    card.get_by_role("button", name="Record decision").click()
+    expect(ap.get_by_role("status").first).to_contain_text("Decision recorded")
+    s.page = page
+    page.reload()
+    expect(page.get_by_test_id("dispute-info")).to_contain_text("Partial release")
+    expect(page.get_by_test_id("money-lines")).to_contain_text("13,200")
+    s.snap("Outcome: ₹13,200 to the creator, remainder refunded; deal completed")
+    ctx2.close()
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])
