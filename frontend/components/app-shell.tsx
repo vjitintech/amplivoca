@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/features/avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
+import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Receipt, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { useSession } from "@/components/providers";
 import { activeProfile, api, getSession, Session, setSession } from "@/lib/api";
@@ -19,6 +19,7 @@ const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }
     { href: "/campaigns", label: "Campaigns", icon: <Users /> },
     { href: "/deals", label: "Deal Room", icon: <Handshake /> },
     { href: "/results", label: "Results", icon: <BarChart3 /> },
+    { href: "/invoices", label: "Invoices", icon: <Receipt /> },
     { href: "/organisation", label: "Organisation", icon: <Briefcase /> },
   ],
   creator: [
@@ -26,12 +27,14 @@ const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }
     { href: "/profile", label: "My profile", icon: <UserCircle2 /> },
     { href: "/invitations", label: "Invitations", icon: <Inbox /> },
     { href: "/deals", label: "Deal Room", icon: <Handshake /> },
+    { href: "/invoices", label: "Payouts", icon: <Receipt /> },
   ],
   lead: [
     { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
     { href: "/profile", label: "Lead profile", icon: <UserCircle2 /> },
     { href: "/campaigns", label: "Open campaigns", icon: <Megaphone /> },
     { href: "/deals", label: "Deal Room", icon: <Handshake /> },
+    { href: "/invoices", label: "Payouts", icon: <Receipt /> },
   ],
   participant: [
     { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
@@ -82,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[264px_1fr]">
-      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-white px-4 py-5 lg:flex">
+      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-white px-4 py-5 lg:flex print:!hidden">
         <Logo className="px-2" />
         <div className="relative mt-6">
           <button data-testid="role-switcher" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-canvas px-3 py-2.5 text-left transition hover:border-brand-300">
@@ -121,7 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </button>
       </aside>
       <div className="min-w-0">
-        <header className="glass sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line px-5 lg:hidden">
+        <header className="glass sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line px-5 lg:hidden print:!hidden">
           <Logo />
           <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[13px] font-medium text-slate-700">{ROLE_LABEL[role] ?? "Menu"}<ChevronDown className="h-3.5 w-3.5" /></button>
         </header>

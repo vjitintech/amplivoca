@@ -127,6 +127,9 @@ pub fn router(state: AppState) -> Router {
         .route("/disclosure/check", post(routes::drafts::check))
         .route("/deals/{id}/rehire", post(routes::rehire::rehire))
         .route("/trust/{id}", get(routes::trust::get_trust))
+        .route("/invoices", get(routes::invoices::list))
+        .route("/invoices/{id}", get(routes::invoices::get))
+        .route("/reports/money", get(routes::invoices::report))
         // @routes-end
         ;
 
@@ -143,7 +146,8 @@ pub fn router(state: AppState) -> Router {
             header::AUTHORIZATION,
             header::CONTENT_TYPE,
             "x-role-profile".parse().unwrap(),
-        ]);
+        ])
+        .expose_headers([header::CONTENT_DISPOSITION]);
 
     Router::new()
         .nest("/api/v1", api)

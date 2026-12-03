@@ -7,6 +7,7 @@ pub mod division_b;
 pub mod drafts;
 pub mod health;
 pub mod identity;
+pub mod invoices;
 pub mod media;
 pub mod ownership;
 pub mod payments;

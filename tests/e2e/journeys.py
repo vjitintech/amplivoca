@@ -1299,6 +1299,35 @@ def t31_trust(page, s):
     s.snap("Creators see a trust score for brands too, scored the same way")
 
 
+@journey("T32", "GST tax invoice for the platform fee, payout statement for the creator, monthly spend report with CSV download")
+def t32_invoices(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    bp, kp = b["pids"]["business"], kiran["pids"]["creator"]
+    mid = api_call(b, "GET", f"/deals/{deal}", profile=bp)["milestones"][0]["id"]
+    api_call(b, "POST", f"/milestones/{mid}/fund", {}, bp)
+    api_call(kiran, "POST", f"/milestones/{mid}/evidence", {"description": "Both reels published with #ad and 3 stories", "url": "https://instagram.com/p/gst32"}, kp)
+    api_call(b, "POST", f"/milestones/{mid}/approve", {}, bp)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/invoices")
+    expect(page.get_by_test_id("report-total")).to_contain_text("20,000")
+    expect(page.get_by_test_id("invoice-list")).to_contain_text("Tax invoice")
+    s.snap("Brand: spend report by month (creator payments, platform fee, GST) and the list of tax invoices")
+    with page.expect_download() as dl:
+        page.get_by_role("button", name="Download CSV").click()
+    assert dl.value.suggested_filename.startswith("amplivoca-spend-")
+    page.get_by_test_id("invoice-list").get_by_role("link").first.click()
+    expect(page.get_by_test_id("invoice")).to_contain_text("Tax Invoice")
+    expect(page.get_by_test_id("invoice-lines")).to_contain_text("CGST @ 9%")
+    expect(page.get_by_test_id("in-words")).to_contain_text("Rupees Two Thousand Three Hundred Sixty Only")
+    expect(page.get_by_test_id("specimen")).to_be_visible()
+    s.snap("Printable GST tax invoice: fee ₹2,000 + CGST ₹180 + SGST ₹180, SAC code, amount in words (specimen on test server)")
+    browser_as(page, kiran, "creator")
+    page.goto(f"{WEB}/invoices")
+    expect(page.get_by_role("heading", name="Payouts & earnings")).to_be_visible()
+    expect(page.get_by_test_id("invoice-list")).to_contain_text("Payout statement")
+    s.snap("Creator: payout statements and an earnings report for their own records")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

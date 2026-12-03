@@ -206,6 +206,24 @@ pub async fn settle_milestone(
     )
     .await?;
     let _ = MockProvider.release(&format!("milestone:{mid}"), Money(m.amount));
+    let credited = |acc: &str| {
+        lines
+            .iter()
+            .filter(|l| l.account == acc && l.credit > 0)
+            .map(|l| l.credit)
+            .sum::<i64>()
+    };
+    crate::routes::invoices::issue_for_settlement(
+        tx,
+        m.deal_id,
+        mid,
+        d.owner,
+        d.provider,
+        credited(&payable),
+        credited("platform:fees"),
+        credited("tax:gst"),
+    )
+    .await?;
     sqlx::query("UPDATE milestone SET status = $2 WHERE id = $1")
         .bind(mid)
         .bind(next)

@@ -75,3 +75,23 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
   }
   return data as T;
 }
+
+/** Authenticated file download (CSV reports etc.): fetches with the session and saves via a temporary link. */
+export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+  const s = getSession();
+  const headers: Record<string, string> = {};
+  if (s) {
+    headers.authorization = `Bearer ${s.access_token}`;
+    const p = activeProfile(s);
+    if (p) headers["x-role-profile"] = p.id;
+  }
+  const res = await fetch(`${API_BASE}${path}`, { headers });
+  if (!res.ok) throw new ApiError(res.status, "error", `Download failed (${res.status})`);
+  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
