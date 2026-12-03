@@ -122,6 +122,9 @@ pub fn router(state: AppState) -> Router {
         .route("/deals/{id}/sales", post(routes::tracking::record_sale))
         .route("/r/{slug}", get(routes::tracking::follow))
         .route("/results/overview", get(routes::results::overview))
+        .route("/deals/{id}/drafts", get(routes::drafts::list).post(routes::drafts::submit))
+        .route("/drafts/{id}/review", post(routes::drafts::review))
+        .route("/disclosure/check", post(routes::drafts::check))
         // @routes-end
         ;
 

@@ -3,6 +3,7 @@
 pub mod brand_checks;
 pub mod campaign;
 pub mod deal;
+pub mod disclosure;
 pub mod keywords;
 pub mod ledger;
 pub mod matching;

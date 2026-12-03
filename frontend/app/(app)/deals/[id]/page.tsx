@@ -10,6 +10,7 @@ import { Badge, Button, Card, inr, Input, Skeleton, StatusBadge, Textarea, cx } 
 import { Milestones } from "@/components/features/milestones";
 import { RateDeal } from "@/components/features/rating";
 import { ResultsCard } from "@/components/features/results-card";
+import { Drafts } from "@/components/features/drafts";
 
 const STEPS = ["negotiating", "terms_agreed", "funded", "in_progress", "completed"];
 const LABEL: Record<string, string> = { negotiating: "Negotiating", terms_agreed: "Terms agreed", funded: "Funded", in_progress: "In progress", completed: "Completed" };
@@ -53,6 +54,7 @@ export default function DealRoom({ params }: { params: Promise<{ id: string }> }
             <>
               <RateDeal d={d} />
               <Milestones d={d} />
+              {d.division === "a" && <Drafts dealId={id} isBrand={d.you === "owner"} />}
               {d.division === "a" && <ResultsCard dealId={id} isBrand={d.you === "owner"} />}
               <Terms t={d.terms} />
               <Offers d={d} />
