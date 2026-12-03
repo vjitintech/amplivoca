@@ -3,13 +3,14 @@
 //! anything about the visitor; the brand records orders and revenue from its own store.
 use axum::{
     extract::{Path, State},
-    http::{header, StatusCode},
+    http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     Json,
 };
 use rand::Rng;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::{
@@ -65,8 +66,8 @@ async fn party(st: &AppState, ctx: &AuthCtx, deal: Uuid) -> AppResult<(bool, Uui
 }
 
 pub async fn results_json(st: &AppState, deal: Uuid) -> AppResult<Value> {
-    let t: Option<(String, String, String, i64)> = sqlx::query_as(
-        "SELECT slug, destination_url, promo_code, clicks FROM deal_tracking WHERE deal_id = $1",
+    let t: Option<(String, String, String, i64, i64)> = sqlx::query_as(
+        "SELECT slug, destination_url, promo_code, clicks, filtered FROM deal_tracking WHERE deal_id = $1",
     )
     .bind(deal)
     .fetch_optional(&st.db)
@@ -84,10 +85,11 @@ pub async fn results_json(st: &AppState, deal: Uuid) -> AppResult<Value> {
             .fetch_all(&st.db)
             .await?;
     let clicks = t.as_ref().map(|x| x.3).unwrap_or(0);
+    let filtered = t.as_ref().map(|x| x.4).unwrap_or(0);
     let per = |n: i64| cost.filter(|_| n > 0).map(|c| c / n);
     Ok(json!({
-        "tracking": t.map(|(s, d, p, _)| json!({ "path": format!("/r/{s}"), "slug": s, "destination_url": d, "promo_code": p })),
-        "clicks": clicks, "orders": orders, "revenue": revenue, "cost": cost,
+        "tracking": t.map(|(s, d, p, _, _)| json!({ "path": format!("/r/{s}"), "slug": s, "destination_url": d, "promo_code": p })),
+        "clicks": clicks, "filtered_clicks": filtered, "orders": orders, "revenue": revenue, "cost": cost,
         "cost_per_click": per(clicks), "cost_per_order": per(orders),
         "return_on_spend": cost.filter(|c| *c > 0).map(|c| (revenue as f64 / c as f64 * 100.0).round() / 100.0),
         "sales": sales.into_iter().map(|(id, o, r, d, n)| json!({ "id": id, "orders": o, "revenue": r, "period_on": d, "note": n })).collect::<Vec<_>>(),
@@ -236,31 +238,127 @@ pub async fn record_sale(
     Ok(Json(results_json(&st, deal).await?))
 }
 
-/// Public short link: counts the click and redirects. Stores nothing about the visitor.
-pub async fn follow(State(st): State<AppState>, Path(s): Path<String>) -> Response {
-    let dest: Result<Option<String>, _> = sqlx::query_scalar(
-        "UPDATE deal_tracking SET clicks = clicks + 1 WHERE slug = $1 RETURNING destination_url",
-    )
-    .bind(&s)
-    .fetch_optional(&st.db)
-    .await;
-    match dest {
-        Ok(Some(url)) => (
-            StatusCode::FOUND,
-            [
-                (header::LOCATION, url),
-                (header::CACHE_CONTROL, "no-store".into()),
-            ],
+const BOTS: &[&str] = &[
+    "bot",
+    "crawl",
+    "spider",
+    "slurp",
+    "preview",
+    "facebookexternalhit",
+    "whatsapp",
+    "telegram",
+    "slack",
+    "discord",
+    "curl",
+    "wget",
+    "python",
+    "httpx",
+    "go-http",
+    "java/",
+    "headless",
+    "phantom",
+    "scrapy",
+    "embedly",
+    "skype",
+];
+
+/// Link previews, crawlers and scripts are not people; they are redirected but not counted.
+pub fn is_bot(ua: &str) -> bool {
+    let u = ua.to_lowercase();
+    u.trim().is_empty() || BOTS.iter().any(|b| u.contains(b))
+}
+
+/// Visitor key for de-duplication only: hash of IP + browser with a salt that changes daily,
+/// so no raw IP is stored and nothing links across days.
+fn visitor(headers: &HeaderMap, secret: &str) -> String {
+    let ip = headers
+        .get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(',').next())
+        .unwrap_or("unknown")
+        .trim()
+        .to_string();
+    let ua = headers
+        .get(header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let day = chrono::Utc::now().date_naive();
+    hex::encode(Sha256::digest(
+        format!("{secret}|{day}|{ip}|{ua}").as_bytes(),
+    ))
+}
+
+/// Public short link: counts real, unique clicks (one per visitor per 30 minutes) and redirects.
+pub async fn follow(
+    State(st): State<AppState>,
+    Path(s): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let row: Result<Option<(Uuid, String)>, _> =
+        sqlx::query_as("SELECT deal_id, destination_url FROM deal_tracking WHERE slug = $1")
+            .bind(&s)
+            .fetch_optional(&st.db)
+            .await;
+    let (deal, url) = match row {
+        Ok(Some(r)) => r,
+        Ok(None) => return (StatusCode::NOT_FOUND, "This link is not active.").into_response(),
+        Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    };
+    let ua = headers
+        .get(header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let counted = if is_bot(ua) {
+        false
+    } else {
+        let v = visitor(&headers, &st.cfg.otp_pepper);
+        let seen: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM deal_click WHERE deal_id = $1 AND visitor = $2 AND at > now() - interval '30 minutes')",
         )
-            .into_response(),
-        Ok(None) => (StatusCode::NOT_FOUND, "This link is not active.").into_response(),
-        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-    }
+        .bind(deal)
+        .bind(&v)
+        .fetch_one(&st.db)
+        .await
+        .unwrap_or(true);
+        if !seen {
+            let _ = sqlx::query("INSERT INTO deal_click (deal_id, visitor) VALUES ($1,$2)")
+                .bind(deal)
+                .bind(&v)
+                .execute(&st.db)
+                .await;
+        }
+        !seen
+    };
+    let q = if counted {
+        "UPDATE deal_tracking SET clicks = clicks + 1 WHERE deal_id = $1"
+    } else {
+        "UPDATE deal_tracking SET filtered = filtered + 1 WHERE deal_id = $1"
+    };
+    let _ = sqlx::query(q).bind(deal).execute(&st.db).await;
+    (
+        StatusCode::FOUND,
+        [
+            (header::LOCATION, url),
+            (header::CACHE_CONTROL, "no-store".into()),
+        ],
+    )
+        .into_response()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn bots_and_previews_are_not_people() {
+        assert!(
+            is_bot("facebookexternalhit/1.1")
+                && is_bot("WhatsApp/2.23")
+                && is_bot("python-httpx/0.27")
+                && is_bot("")
+        );
+        assert!(!is_bot("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"));
+    }
+
     #[test]
     fn codes_from_names() {
         let c = default_code("Kiran Varma");

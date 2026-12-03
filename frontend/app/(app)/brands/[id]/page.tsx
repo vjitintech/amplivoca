@@ -1,4 +1,5 @@
 "use client";
+import { TrustBadge } from "@/components/features/trust-badge";
 import { use } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -37,6 +38,7 @@ export default function BrandView({ params }: { params: Promise<{ id: string }> 
             </div>
           </div>
           <div className="flex items-center gap-3 pt-11">
+            <TrustBadge trust={b.trust} />
             {b.rating.count > 0 && <span className="flex items-center gap-1 text-[14px] font-semibold"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />{b.rating.average.toFixed(1)} <span className="font-normal text-muted">({b.rating.count})</span></span>}
             <StatusBadge status={b.verification_status} />
           </div>

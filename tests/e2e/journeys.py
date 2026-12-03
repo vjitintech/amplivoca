@@ -5,6 +5,10 @@ import json, sys, time, traceback, uuid
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
+def human_click(url, n=0):
+    ua = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
+    return httpx.get(url, follow_redirects=False, headers={"user-agent": ua, "x-forwarded-for": f"10.2.{n // 250}.{n % 250 + 1}"}, timeout=15)
+
 WEB = "http://127.0.0.1:3000"
 API = "http://127.0.0.1:8080/api/v1"
 JOURNEYS = []
@@ -1150,8 +1154,8 @@ def t25_results(page, s):
     expect(page.get_by_text("Tracked link and promo code ready")).to_be_visible()
     link = card.get_by_test_id("tracked-link").inner_text().strip()
     code = card.get_by_test_id("promo-code").inner_text().strip()
-    for _ in range(4):
-        r = httpx.get(link, follow_redirects=False)
+    for i in range(4):
+        r = human_click(link, i)
         assert r.status_code == 302 and r.headers["location"] == "https://milletbites.example/launch"
     card.get_by_label("Orders with this code").fill("40")
     card.get_by_label("Revenue (₹)").fill("60000")
@@ -1176,8 +1180,8 @@ def t26_results_overview(page, s):
     b, kiran, deal = api_agreed(amount=2_000_000)
     bp = b["pids"]["business"]
     t = api_call(b, "POST", f"/deals/{deal}/tracking", {"destination_url": "https://milletbites.example"}, bp)
-    for _ in range(5):
-        httpx.get(API + t["tracking"]["path"], follow_redirects=False)
+    for i in range(5):
+        human_click(API + t["tracking"]["path"], i)
     api_call(b, "POST", f"/deals/{deal}/sales", {"orders": 40, "revenue": 6_000_000}, bp)
     browser_as(page, b, "business")
     page.goto(f"{WEB}/dashboard")
@@ -1257,6 +1261,42 @@ def t28_on_platform(page, s):
     expect(page.get_by_text("Repeat hire · 8% fee")).to_be_visible()
     expect(page.get_by_role("heading", level=1)).to_contain_text("(repeat)")
     s.snap("New repeat deal opens straight away, marked with the lower fee")
+
+
+@journey("T31", "Two-way trust score with reasons on creators and brands; bot and repeat clicks are not counted")
+def t31_trust(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    bp, kp = b["pids"]["business"], kiran["pids"]["creator"]
+    mid = api_call(b, "GET", f"/deals/{deal}", profile=bp)["milestones"][0]["id"]
+    api_call(b, "POST", f"/milestones/{mid}/fund", {}, bp)
+    api_call(kiran, "POST", f"/milestones/{mid}/evidence", {"description": "Both reels published with #ad and 3 stories", "url": "https://instagram.com/p/trust31"}, kp)
+    api_call(b, "POST", f"/milestones/{mid}/approve", {}, bp)
+    api_call(b, "POST", f"/deals/{deal}/ratings", {"score": 5}, bp)
+    api_call(kiran, "POST", f"/deals/{deal}/ratings", {"score": 5}, kp)
+    t = api_call(b, "POST", f"/deals/{deal}/tracking", {"destination_url": "https://milletbites.example/launch"}, bp)
+    url = API + t["tracking"]["path"]
+    for ua in ("facebookexternalhit/1.1", "WhatsApp/2.23.20", "Googlebot/2.1"):
+        httpx.get(url, follow_redirects=False, headers={"user-agent": ua})
+    for _ in range(3):
+        human_click(url, 31)
+    human_click(url, 32)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/creators/{kp}")
+    badge = page.get_by_test_id("trust-badge").first
+    expect(badge).to_contain_text("Trust")
+    badge.click()
+    expect(page.get_by_test_id("trust-reasons")).to_contain_text("completed deal")
+    s.snap("Brand sees the creator's trust score and exactly how it is worked out")
+    page.goto(f"{WEB}/deals/{deal}")
+    expect(page.get_by_test_id("results-stats")).to_contain_text("Real clicks")
+    expect(page.get_by_test_id("filtered-clicks")).to_contain_text("5 bot, link-preview or repeat visits were not counted")
+    s.snap("Results count 2 real clicks; 3 link previews and 2 repeat taps were filtered out")
+    browser_as(page, kiran, "creator")
+    page.goto(f"{WEB}/brands/{bp}")
+    expect(page.get_by_test_id("trust-badge").first).to_contain_text("Trust")
+    page.get_by_test_id("trust-badge").first.click()
+    expect(page.get_by_test_id("trust-reasons")).to_contain_text("Verified by Amplivoca")
+    s.snap("Creators see a trust score for brands too, scored the same way")
 
 
 def main():

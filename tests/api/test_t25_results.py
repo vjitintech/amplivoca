@@ -1,6 +1,6 @@
 """T25: tracked link + promo code per deal, click counting, recorded sales, cost per result."""
 import httpx
-from conftest import API, agreed_deal, make_deal, with_role
+from conftest import API, agreed_deal, human_click, make_deal, with_role
 
 
 def test_brand_sets_up_tracking_creator_sees_it_clicks_counted():
@@ -11,8 +11,8 @@ def test_brand_sets_up_tracking_creator_sees_it_clicks_counted():
     t = r.json()["tracking"]
     assert t["promo_code"].count("-") == 1 and t["path"].startswith("/r/")
     assert c.get(f"/deals/{deal}/results").json()["tracking"]["promo_code"] == t["promo_code"]
-    for _ in range(3):
-        f = httpx.get(API + t["path"], follow_redirects=False)
+    for i in range(3):
+        f = human_click(API + t["path"], i)
         assert f.status_code == 302 and f.headers["location"] == "https://acme.example/app" and f.headers["cache-control"] == "no-store"
     res = b.get(f"/deals/{deal}/results").json()
     assert res["clicks"] == 3 and res["cost"] == 2_000_000 and res["cost_per_click"] == 2_000_000 // 3

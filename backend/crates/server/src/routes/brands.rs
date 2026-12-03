@@ -222,6 +222,7 @@ pub async fn public_brand(
         "links": ownership::links_json(&st, org, true).await?,
         "open_briefs": briefs, "completed_deals": deals,
         "rating": { "average": rating.0, "count": rating.1 },
+        "trust": crate::routes::trust::trust_json(&st, profile).await?,
     })))
 }
 

@@ -191,6 +191,7 @@ pub async fn creator_json(st: &AppState, profile: Uuid) -> AppResult<Value> {
         "formats": formats, "rate_min": rmin, "rate_max": rmax, "available": available, "engagement_rate": er,
         "verification_status": vstatus,
         "rating": { "average": rating.0, "count": rating.1 },
+        "trust": crate::routes::trust::trust_json(st, profile).await?,
         "socials": socials.into_iter().map(|(id, p, h, u, f, b, pr, c, own, own_at)| json!({
             "id": id, "platform": p, "handle": h, "url": u, "followers": f, "band": b, "provenance": pr, "checked_at": c,
             "ownership": own, "ownership_at": own_at

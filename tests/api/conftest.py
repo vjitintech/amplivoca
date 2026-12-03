@@ -3,6 +3,14 @@ import os, uuid, httpx, pytest
 API = os.environ.get("API", "http://127.0.0.1:8080/api/v1")
 
 
+BROWSER_UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
+
+
+def human_click(url, n=0):
+    """A click from a distinct real-looking visitor (browser UA, own IP); bots and repeats are filtered."""
+    return httpx.get(url, follow_redirects=False, headers={"user-agent": BROWSER_UA, "x-forwarded-for": f"10.1.{n // 250}.{n % 250 + 1}"}, timeout=15)
+
+
 class Client:
     def __init__(self, token=None, profile=None):
         self.token, self.profile = token, profile

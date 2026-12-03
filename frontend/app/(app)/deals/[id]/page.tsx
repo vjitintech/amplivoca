@@ -1,4 +1,5 @@
 "use client";
+import { TrustBadge } from "@/components/features/trust-badge";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,7 +34,7 @@ export default function DealRoom({ params }: { params: Promise<{ id: string }> }
             <span className={cx("flex items-center gap-1.5 text-[12px] font-medium", live ? "text-emerald-700" : "text-muted")} data-testid="live"><span className={cx("h-2 w-2 rounded-full", live ? "bg-emerald-500 animate-pulse" : "bg-slate-300")} />{live ? "Live" : "Connecting…"}</span>
           </div>
           <h1 className="mt-2 font-display text-[28px] font-bold leading-tight">{d.title}</h1>
-          <p className="mt-0.5 text-[14px] text-muted">with <span className="font-semibold text-ink">{other.name}</span>{d.division === "a" && d.fee_bps < 1000 && <Badge tone="green" className="ml-2">Repeat hire · {d.fee_bps / 100}% fee</Badge>}</p>
+          <p className="mt-0.5 text-[14px] text-muted">with <span className="font-semibold text-ink">{other.name}</span> <TrustBadge profileId={other.profile_id} />{d.division === "a" && d.fee_bps < 1000 && <Badge tone="green" className="ml-2">Repeat hire · {d.fee_bps / 100}% fee</Badge>}</p>
         </div>
         {d.you === "owner" && d.division === "a" && d.status === "completed" && <Rehire dealId={d.id} />}
       </div>

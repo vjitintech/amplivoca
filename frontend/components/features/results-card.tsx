@@ -40,8 +40,9 @@ export function ResultsCard({ dealId, isBrand }: { dealId: string; isBrand: bool
             {!isBrand && <p className="text-[12px] text-muted">Put this link in your bio or caption and mention the code, so your results are counted.</p>}
           </div>
           <dl className="mt-4 grid grid-cols-3 gap-3 text-center" data-testid="results-stats">
-            {[["Clicks", r.clicks], ["Orders", r.orders], ["Revenue", inr(r.revenue)]].map(([k, v]) => <div key={k as string} className="rounded-xl border border-line p-2.5"><dt className="text-[12px] text-muted">{k}</dt><dd className="font-display text-[18px] font-bold tabular">{v as any}</dd></div>)}
+            {[["Real clicks", r.clicks], ["Orders", r.orders], ["Revenue", inr(r.revenue)]].map(([k, v]) => <div key={k as string} className="rounded-xl border border-line p-2.5"><dt className="text-[12px] text-muted">{k}</dt><dd className="font-display text-[18px] font-bold tabular">{v as any}</dd></div>)}
           </dl>
+          {r.filtered_clicks > 0 && <p className="mt-1 text-[12px] text-muted" data-testid="filtered-clicks">{r.filtered_clicks} bot, link-preview or repeat visits were not counted.</p>}
           {r.cost ? (
             <p className="mt-3 text-[12.5px] text-slate-600" data-testid="unit-costs">
               Cost per click {r.cost_per_click != null ? inr(r.cost_per_click) : "—"} · cost per order {r.cost_per_order != null ? inr(r.cost_per_order) : "—"}{r.return_on_spend != null && ` · revenue is ${r.return_on_spend}× the fee`}
