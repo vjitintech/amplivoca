@@ -17,7 +17,8 @@ function Participants({ c }: { c: any }) {
   const toast = useToast();
   const q = useQuery({ queryKey: ["participants", c.id], queryFn: () => api<any>(`/campaigns/${c.id}/participations`), enabled: c.status !== "draft" && c.status !== "published" });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["participants", c.id] }); qc.invalidateQueries({ queryKey: ["campaign", c.id] }); };
-  const fund = useMutation({ mutationFn: () => api(`/campaigns/${c.id}/fund-incentives`, { body: {} }), onSuccess: () => { refresh(); toast("ok", "Incentive pool funded — recruiting is open"); }, onError: (e) => toast("err", (e as ApiError).message) });
+  const wallet = useQuery({ queryKey: ["wallet"], queryFn: () => api<any>("/wallet"), enabled: c.status === "lead_selected" && c.you !== "lead" });
+  const fund = useMutation({ mutationFn: (source: "partner" | "wallet" = "partner") => api(`/campaigns/${c.id}/fund-incentives`, { body: { source } }), onSuccess: () => { refresh(); toast("ok", "Incentive pool funded — recruiting is open"); }, onError: (e) => toast("err", (e as ApiError).message) });
   const verify = useMutation({ mutationFn: ({ id, approve }: { id: string; approve: boolean }) => api(`/participations/${id}/verify`, { body: { approve, reason: approve ? null : "Evidence does not match the task" } }), onSuccess: (_, v) => { refresh(); toast("ok", v.approve ? "Verified — incentive paid" : "Submission rejected"); }, onError: (e) => toast("err", (e as ApiError).message) });
   if (c.status === "lead_selected") {
     const fee = Math.floor((c.incentive_per_participant * c.platform_fee_bps) / 10000);
@@ -29,7 +30,8 @@ function Participants({ c }: { c: any }) {
         <p className="mt-1 text-[14px] text-muted">Recruiting opens once incentives are funded. Unused incentives are refunded when the campaign closes.</p>
         <div className="mt-4 font-display text-[26px] font-bold tabular">{inr(total)}</div>
         <div className="text-[12.5px] text-muted">{c.target_participants} × ({inr(c.incentive_per_participant)} + {inr(fee)} fee + {inr(gst)} GST)</div>
-        <Button className="mt-5" onClick={() => fund.mutate()} loading={fund.isPending}><Wallet className="h-4 w-4" /> Fund {inr(total)}</Button>
+        <div className="mt-5 flex flex-wrap gap-2"><Button onClick={() => fund.mutate("partner")} loading={fund.isPending}><Wallet className="h-4 w-4" /> Fund {inr(total)}</Button>
+        {wallet.data && wallet.data.balance >= total && <Button variant="secondary" onClick={() => fund.mutate("wallet")} loading={fund.isPending}>Pay from wallet ({inr(wallet.data.balance)})</Button>}</div>
       </Card>
     );
   }

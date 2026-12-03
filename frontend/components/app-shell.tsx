@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/features/avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Receipt, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
+import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Receipt, Wallet as WalletIcon, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { NotificationBell } from "@/components/features/notification-bell";
 import { useSession } from "@/components/providers";
@@ -20,6 +20,7 @@ const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }
     { href: "/campaigns", label: "Campaigns", icon: <Users /> },
     { href: "/deals", label: "Deal Room", icon: <Handshake /> },
     { href: "/results", label: "Results", icon: <BarChart3 /> },
+    { href: "/wallet", label: "Wallet", icon: <WalletIcon /> },
     { href: "/invoices", label: "Invoices", icon: <Receipt /> },
     { href: "/organisation", label: "Organisation", icon: <Briefcase /> },
   ],

@@ -517,7 +517,9 @@ pub async fn fund_incentives(
     State(st): State<AppState>,
     ctx: AuthCtx,
     Path(id): Path<Uuid>,
+    body: axum::body::Bytes,
 ) -> AppResult<Json<Value>> {
+    let from_wallet = crate::routes::wallet::wants_wallet(&body)?;
     let mut tx = st.db.begin().await?;
     let c: CampaignRow = sqlx::query_as(&format!(
         "SELECT {COLS} FROM campaign WHERE id = $1 FOR UPDATE"
@@ -540,12 +542,15 @@ pub async fn fund_incentives(
     let (inc, fee, gst) = per_participant(&c);
     let total = (inc + fee + gst) * c.target_participants as i64;
     let escrow = format!("escrow:campaign:{id}");
+    let source =
+        crate::routes::wallet::funding_account(&mut tx, c.owner_profile, total, from_wallet)
+            .await?;
     post_ledger(
         &mut tx,
         "fund",
         &format!("campaign:{id}"),
         &format!("fund-pool:{id}"),
-        &[line("partner:clearing", total, 0), line(&escrow, 0, total)],
+        &[line(&source, total, 0), line(&escrow, 0, total)],
     )
     .await?;
     sqlx::query("UPDATE campaign SET status = $2 WHERE id = $1")

@@ -1508,6 +1508,29 @@ def t36_notifications(page, s):
     s.snap("All notifications in one list; 'Mark all read' clears the badge")
 
 
+@journey("T37", "Prepaid wallet: brand tops up, funds a milestone instantly from the balance, sees the history")
+def t37_wallet(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/wallet")
+    page.get_by_label("Top up (₹)").fill("25000")
+    page.get_by_role("button", name="Add money").click()
+    expect(page.get_by_test_id("wallet-balance")).to_contain_text("₹25,000")
+    s.snap("Brand tops up the wallet once (simulated on the test server)")
+    page.goto(f"{WEB}/deals/{deal}")
+    ms = page.get_by_test_id("milestones")
+    ms.get_by_role("button", name="Fund milestone").click()
+    expect(ms.get_by_test_id("pay-wallet")).to_contain_text("Pay from wallet")
+    ms.scroll_into_view_if_needed()
+    s.snap("Funding a milestone: pay instantly from the wallet balance or by card/UPI")
+    ms.get_by_test_id("pay-wallet").click()
+    expect(page.get_by_text("Milestone funded")).to_be_visible()
+    page.goto(f"{WEB}/wallet")
+    expect(page.get_by_test_id("wallet-history")).to_contain_text("Paid into a milestone")
+    expect(page.get_by_test_id("wallet-balance")).to_contain_text("₹2,640")
+    s.snap("Wallet history: top-up and the milestone payment, balance ₹2,640 left")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

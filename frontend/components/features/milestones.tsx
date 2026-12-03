@@ -48,7 +48,8 @@ export function Milestones({ d }: { d: any }) {
     onSuccess: (v: any) => { qc.setQueryData(["deal", d.id], v); qc.invalidateQueries({ queryKey: ["money"] }); setFundOpen(null); setEvOpen(null); toast("ok", msg); },
     onError: (e: unknown) => toast("err", (e as ApiError).message),
   });
-  const fund = useMutation({ mutationFn: (id: string) => api(`/milestones/${id}/fund`, { body: {} }), ...after("Milestone funded — held by the payment partner") });
+  const wallet = useQuery({ queryKey: ["wallet"], queryFn: () => api<any>("/wallet"), enabled: owner && d.division === "a" });
+  const fund = useMutation({ mutationFn: ({ id, source }: { id: string; source: "partner" | "wallet" }) => api(`/milestones/${id}/fund`, { body: { source } }), ...after("Milestone funded — held until you approve the work") });
   const submit = useMutation({ mutationFn: (id: string) => api(`/milestones/${id}/evidence`, { body: { description: ev.description, url: ev.url || null } }), ...after("Evidence submitted — review window started") });
   const approve = useMutation({ mutationFn: (id: string) => api(`/milestones/${id}/approve`, { body: {} }), ...after("Approved — payout released") });
   if (!d.milestones.length) return null;
@@ -57,7 +58,7 @@ export function Milestones({ d }: { d: any }) {
       <h2 className="font-display text-[17px] font-semibold">Milestones & payments</h2>
       <ul className="mt-3 space-y-3">
         {d.milestones.map((m: any) => {
-          const fee = Math.floor((m.amount * 1000) / 10000);
+          const fee = Math.floor((m.amount * (d.fee_bps ?? 1000)) / 10000);
           const gst = Math.floor((fee * 1800) / 10000);
           return (
             <li key={m.id} className="rounded-xl border border-line p-4" data-testid="milestone">
@@ -81,9 +82,9 @@ export function Milestones({ d }: { d: any }) {
 
               {owner && m.status === "pending" && (fundOpen === m.id ? (
                 <div className="mt-4 space-y-3 animate-rise">
-                  <MoneyBreakdown rows={[{ label: "Creator / lead receives", value: m.amount, hint: "Released only after you approve" }, { label: "Platform fee (10%)", value: fee }, { label: "GST on fee (18%)", value: gst }]} total={{ label: "You pay now", value: m.amount + fee + gst }} />
+                  <MoneyBreakdown rows={[{ label: "Creator / lead receives", value: m.amount, hint: "Released only after you approve" }, { label: `Platform fee (${(d.fee_bps ?? 1000) / 100}%)`, value: fee }, { label: "GST on fee (18%)", value: gst }]} total={{ label: "You pay now", value: m.amount + fee + gst }} />
                   <p className="flex items-center gap-1.5 text-[12.5px] text-muted"><Landmark className="h-3.5 w-3.5" />Funds are held by an RBI-authorised payment partner, not by Amplivoca.</p>
-                  <div className="flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setFundOpen(null)}>Cancel</Button><Button size="sm" onClick={() => fund.mutate(m.id)} loading={fund.isPending}><Wallet className="h-4 w-4" /> Pay {inr(m.amount + fee + gst)}</Button></div>
+                  <div className="flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setFundOpen(null)}>Cancel</Button>{wallet.data && wallet.data.balance >= m.amount + fee + gst && <Button size="sm" variant="secondary" data-testid="pay-wallet" onClick={() => fund.mutate({ id: m.id, source: "wallet" })} loading={fund.isPending}>Pay from wallet ({inr(wallet.data.balance)})</Button>}<Button size="sm" onClick={() => fund.mutate({ id: m.id, source: "partner" })} loading={fund.isPending}><Wallet className="h-4 w-4" /> Pay {inr(m.amount + fee + gst)}</Button></div>
                 </div>
               ) : <Button className="mt-4 w-full" size="sm" onClick={() => setFundOpen(m.id)}><Wallet className="h-4 w-4" /> Fund milestone</Button>)}
 

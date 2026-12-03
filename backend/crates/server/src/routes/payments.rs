@@ -257,7 +257,9 @@ pub async fn fund(
     State(st): State<AppState>,
     ctx: AuthCtx,
     Path(mid): Path<Uuid>,
+    body: Bytes,
 ) -> AppResult<Json<Value>> {
+    let from_wallet = crate::routes::wallet::wants_wallet(&body)?;
     let mut tx = st.db.begin().await?;
     let m = lock_milestone(&mut tx, mid).await?;
     let d = load_deal(&mut *tx, m.deal_id, true).await?;
@@ -279,7 +281,27 @@ pub async fn fund(
             owner_refund: &refund,
         },
     )?;
-    let hold = MockProvider.create_hold(&format!("milestone:{mid}"), fees.total_charged);
+    let source =
+        crate::routes::wallet::funding_account(&mut tx, d.owner, fees.total_charged.0, from_wallet)
+            .await?;
+    let lines: Vec<Line> = lines
+        .into_iter()
+        .map(|l| {
+            if l.account == "partner:clearing" {
+                Line {
+                    account: source.clone(),
+                    ..l
+                }
+            } else {
+                l
+            }
+        })
+        .collect();
+    let hold = if from_wallet {
+        format!("wallet:{mid}")
+    } else {
+        MockProvider.create_hold(&format!("milestone:{mid}"), fees.total_charged)
+    };
     post(&mut tx, "fund", &hold, &format!("fund:{mid}"), &lines).await?;
     sqlx::query("UPDATE milestone SET status = $2 WHERE id = $1")
         .bind(mid)
@@ -294,7 +316,7 @@ pub async fn fund(
         Some(ctx.account_id),
         "milestone.funded",
         &format!("milestone:{mid}"),
-        json!({ "charged": fees.total_charged.0, "hold": hold }),
+        json!({ "charged": fees.total_charged.0, "hold": hold, "source": if from_wallet { "wallet" } else { "partner" } }),
     )
     .await?;
     tx.commit().await?;

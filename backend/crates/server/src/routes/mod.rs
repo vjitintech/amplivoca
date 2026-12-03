@@ -22,3 +22,4 @@ pub mod studies;
 pub mod tracking;
 pub mod trust;
 pub mod verification;
+pub mod wallet;

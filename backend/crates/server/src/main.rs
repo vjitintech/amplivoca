@@ -138,6 +138,10 @@ pub fn router(state: AppState) -> Router {
         .route("/notifications/unread", get(routes::notifications::unread_count))
         .route("/notifications/read-all", post(routes::notifications::mark_all_read))
         .route("/notifications/{id}/read", post(routes::notifications::mark_read))
+        .route("/wallet", get(routes::wallet::get))
+        .route("/wallet/top-up", post(routes::wallet::top_up))
+        .route("/wallet/withdraw", post(routes::wallet::withdraw))
+        .route("/wallet/claim-refunds", post(routes::wallet::claim_refunds))
         // @routes-end
         ;
 
