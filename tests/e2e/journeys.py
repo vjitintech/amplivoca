@@ -1635,6 +1635,21 @@ def t41_qr(page, s):
     s.snap("Printable QR codes per offline placement, each with its own scan count (store counter: 5 scans)")
 
 
+@journey("T42", "Amplivoca India Index: anonymised benchmarks, and a brand's own numbers against them")
+def t42_index(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    browser_as(page, kiran, "creator")
+    page.goto(f"{WEB}/index-report")
+    expect(page.get_by_test_id("india-index")).to_contain_text("Amplivoca India Index")
+    expect(page.get_by_test_id("index-bands")).to_contain_text("micro")
+    s.snap("India Index: creator deal values by audience size, cost per order/click, cost per verified customer, trust rates")
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/results")
+    expect(page.get_by_test_id("you-vs-index")).to_contain_text("Cost per order")
+    page.get_by_test_id("you-vs-index").scroll_into_view_if_needed()
+    s.snap("Brand compares its own cost per order, click and verified customer with the index")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

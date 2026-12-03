@@ -1,0 +1,2866 @@
+{
+ "task": "T42",
+ "title": "Anonymised benchmarks (India Index)",
+ "scope": "Quartile benchmarks with k-anonymity (5 samples, 3 brands); brand vs index",
+ "started": "2026-12-03T20:03:11.844046+05:30",
+ "finished": "2026-12-03T20:10:01.917937+05:30",
+ "cases": [
+  {
+   "id": "STATIC-01",
+   "name": "cargo fmt --check",
+   "level": "Static",
+   "result": "pass",
+   "duration": 0.25,
+   "detail": ""
+  },
+  {
+   "id": "STATIC-02",
+   "name": "cargo clippy -D warnings",
+   "level": "Static",
+   "result": "pass",
+   "duration": 2.11,
+   "detail": ""
+  },
+  {
+   "id": "STATIC-03",
+   "name": "tsc --noEmit",
+   "level": "Static",
+   "result": "pass",
+   "duration": 5.71,
+   "detail": ""
+  },
+  {
+   "id": "UNIT-001",
+   "name": "benchmarks::tests::needs_enough_samples_and_brands",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-002",
+   "name": "brand_checks::tests::bank_details_never_public",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-003",
+   "name": "brand_checks::tests::checklists_fit_the_entity",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-004",
+   "name": "brand_checks::tests::recheck_every_four_months_and_states",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-005",
+   "name": "campaign::tests::campaign_flow",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-006",
+   "name": "campaign::tests::lead_ranking",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-007",
+   "name": "campaign::tests::participation_flow_and_flags",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-008",
+   "name": "campaign::tests::theme_extraction_counts_once_per_response",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-009",
+   "name": "claims::tests::clean_caption_and_word_boundaries",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-010",
+   "name": "claims::tests::flags_risky_claims_with_severity",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-011",
+   "name": "claims::tests::keep_up_period",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-012",
+   "name": "contact::tests::hides_contacts_keeps_normal_text",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-013",
+   "name": "contracts::tests::compose_spells_out_terms",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-014",
+   "name": "deal::tests::deals",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-015",
+   "name": "deal::tests::offers",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-016",
+   "name": "deal::tests::milestones",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-017",
+   "name": "disclosure::tests::labels_detected_and_positioned",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-018",
+   "name": "growth::tests::keywords_skip_short_words",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-019",
+   "name": "growth::tests::first_unfinished_step_is_next",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-020",
+   "name": "gst::tests::financial_year_and_number",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-021",
+   "name": "gst::tests::words_use_indian_grouping",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-022",
+   "name": "gst::tests::intra_state_splits_cgst_sgst_inter_state_is_igst",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-023",
+   "name": "keywords::tests::broad_words_get_specific_examples",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-024",
+   "name": "keywords::tests::normalise_keeps_order_and_dedups",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-025",
+   "name": "keywords::tests::overlap_rewards_exact_and_partial_word_matches",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-026",
+   "name": "keywords::tests::problems_cover_count_and_length",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-027",
+   "name": "keywords::tests::words_spread_across_keywords_still_cover_a_phrase",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-028",
+   "name": "ledger::tests::every_split_balances",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-029",
+   "name": "ledger::tests::full_refund_returns_everything",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-030",
+   "name": "ledger::tests::fund_then_full_release",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-031",
+   "name": "ledger::tests::invalid_share_rejected",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-032",
+   "name": "ledger::tests::partial_split_balances_and_rounds_toward_refund",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-033",
+   "name": "matching::tests::brand_keywords_drive_the_topic_factor",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-034",
+   "name": "matching::tests::mismatch_scores_low_and_budget_gap_decays",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-035",
+   "name": "matching::tests::perfect_fit_scores_high",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-036",
+   "name": "matching::tests::related_category_gets_partial_credit_and_self_declared_is_low_confidence",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-037",
+   "name": "matching::tests::scores_are_bounded",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-038",
+   "name": "rates::tests::median_needs_enough_deals",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-039",
+   "name": "rates::tests::bands_formats_and_engagement",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-040",
+   "name": "study::tests::answers_are_validated",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-041",
+   "name": "study::tests::arms_stay_balanced",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-042",
+   "name": "study::tests::lift_and_significance",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-043",
+   "name": "study::tests::config_needs_brand_and_link",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-044",
+   "name": "study::tests::nps_and_price_range",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-045",
+   "name": "study::tests::other_study_types_parse_and_validate",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-046",
+   "name": "tagging::tests::empty_text_gives_no_tags",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-047",
+   "name": "study::tests::summary_counts_answers",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-048",
+   "name": "tagging::tests::keywords_match_word_starts_not_substrings",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-049",
+   "name": "tagging::tests::related_is_symmetric",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-050",
+   "name": "tagging::tests::max_is_respected",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-051",
+   "name": "tagging::tests::suggests_from_natural_language",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-052",
+   "name": "trust::tests::newcomers_sit_in_the_middle_and_history_moves_them",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-053",
+   "name": "verification::tests::document_formats",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-054",
+   "name": "verification::tests::entity_rules",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-055",
+   "name": "verification::tests::happy_paths",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-056",
+   "name": "verification::tests::invalid_transitions",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-057",
+   "name": "verification::tests::reasons_required",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-058",
+   "name": "routes::division_b::tests::short_names_hide_surnames",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-059",
+   "name": "routes::media::tests::sniffs_real_types_only",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-060",
+   "name": "limits::tests::limits_per_client_and_resets_after_window",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-061",
+   "name": "routes::tracking::tests::bots_and_previews_are_not_people",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-062",
+   "name": "routes::ownership::tests::codes_are_readable_and_unambiguous",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-063",
+   "name": "routes::tracking::tests::codes_from_names",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-064",
+   "name": "routes::tracking::tests::qr_scans_are_tagged",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-065",
+   "name": "state::tests::staging_needs_strong_secrets_and_shows_codes",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-066",
+   "name": "tests::bands_do_not_overlap",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-067",
+   "name": "tests::campaign_budget_lines",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-068",
+   "name": "tests::fee_and_gst_are_floored_and_sum",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-069",
+   "name": "tests::fee_range_enforced",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-070",
+   "name": "tests::fee_rounds_down",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "UNIT-071",
+   "name": "tests::inr_formatting_uses_lakh_grouping",
+   "level": "Unit",
+   "result": "pass",
+   "duration": 0
+  },
+  {
+   "id": "T01-API-01",
+   "name": "test_health_reports_database_ok",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.051,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-02",
+   "name": "test_security_headers_present",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.019,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-03",
+   "name": "test_fee_preview_three_lines",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.019,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-04",
+   "name": "test_fee_preview_rejects_out_of_range_fee",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.017,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-05",
+   "name": "test_fee_preview_rejects_negative_amount",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.018,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-06",
+   "name": "test_unknown_route_404",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.02,
+   "detail": ""
+  },
+  {
+   "id": "T01-API-07",
+   "name": "test_cors_allows_frontend_origin",
+   "level": "Regression",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.022,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-01",
+   "name": "test_otp_request_returns_dev_code_and_normalises_phone",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.025,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-02",
+   "name": "test_invalid_phone_rejected",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.019,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-03",
+   "name": "test_otp_rate_limited_after_three_requests",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.095,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-04",
+   "name": "test_wrong_code_rejected_then_locks_after_five_attempts",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.168,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-05",
+   "name": "test_verify_creates_account_and_returns_tokens",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.043,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-06",
+   "name": "test_existing_account_signs_in_again",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.086,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-07",
+   "name": "test_me_requires_token",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.033,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-08",
+   "name": "test_add_roles_and_duplicate_rejected",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.136,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-09",
+   "name": "test_active_profile_header_must_belong_to_account",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.204,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-10",
+   "name": "test_refresh_rotates_and_detects_reuse",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.081,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-11",
+   "name": "test_rename_validates_length",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.061,
+   "detail": ""
+  },
+  {
+   "id": "T02-API-12",
+   "name": "test_dev_admin_seeded",
+   "level": "Regression",
+   "task": "T02",
+   "result": "pass",
+   "duration": 0.052,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-01",
+   "name": "test_creator_profile_saved_and_normalised",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.077,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-02",
+   "name": "test_creator_endpoints_need_creator_role",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.07,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-03",
+   "name": "test_invalid_rate_range_rejected",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.109,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-04",
+   "name": "test_social_requires_profile_first",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.068,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-05",
+   "name": "test_social_band_and_provenance",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.19,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-06",
+   "name": "test_duplicate_handle_on_same_platform_rejected",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.174,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-07",
+   "name": "test_social_validation",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.118,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-08",
+   "name": "test_public_creator_view_needs_auth",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.112,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-09",
+   "name": "test_tag_suggestions",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.061,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-10",
+   "name": "test_lead_profile_rules",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.141,
+   "detail": ""
+  },
+  {
+   "id": "T03-API-11",
+   "name": "test_participant_must_be_adult_and_is_auto_approved",
+   "level": "Regression",
+   "task": "T03",
+   "result": "pass",
+   "duration": 0.101,
+   "detail": ""
+  },
+  {
+   "id": "T04-API-01",
+   "name": "test_org_registration_validates_by_entity_type",
+   "level": "Regression",
+   "task": "T04",
+   "result": "pass",
+   "duration": 0.1,
+   "detail": ""
+  },
+  {
+   "id": "T04-API-02",
+   "name": "test_org_registration_opens_pending_case_and_uppercases",
+   "level": "Regression",
+   "task": "T04",
+   "result": "pass",
+   "duration": 0.089,
+   "detail": ""
+  },
+  {
+   "id": "T04-API-03",
+   "name": "test_only_business_can_register_org",
+   "level": "Regression",
+   "task": "T04",
+   "result": "pass",
+   "duration": 0.058,
+   "detail": ""
+  },
+  {
+   "id": "T04-API-04",
+   "name": "test_admin_queue_requires_admin",
+   "level": "Regression",
+   "task": "T04",
+   "result": "pass",
+   "duration": 0.051,
+   "detail": ""
+  },
+  {
+   "id": "T04-API-05",
+   "name": "test_admin_approves_and_profile_becomes_approved",
+   "level": "Regression",
+   "task": "T04",
+   "result": "pass",
+   "duration": 0.4,
+   "detail": ""
+  },
+  {
+   "id": "T04-API-06",
+   "name": "test_reject_needs_reason_and_resubmission_reopens",
+   "level": "Regression",
+   "task": "T04",
+   "result": "pass",
+   "duration": 0.164,
+   "detail": ""
+  },
+  {
+   "id": "T04-API-07",
+   "name": "test_creator_requests_review_only_with_profile",
+   "level": "Regression",
+   "task": "T04",
+   "result": "pass",
+   "duration": 0.144,
+   "detail": ""
+  },
+  {
+   "id": "T04-API-08",
+   "name": "test_suspend_and_reinstate_require_reason",
+   "level": "Regression",
+   "task": "T04",
+   "result": "pass",
+   "duration": 0.207,
+   "detail": ""
+  },
+  {
+   "id": "T04-API-09",
+   "name": "test_audit_chain_is_valid_and_grows",
+   "level": "Regression",
+   "task": "T04",
+   "result": "pass",
+   "duration": 0.111,
+   "detail": ""
+  },
+  {
+   "id": "T04-API-10",
+   "name": "test_audit_chain_detects_tampering",
+   "level": "Regression",
+   "task": "T04",
+   "result": "pass",
+   "duration": 0.187,
+   "detail": ""
+  },
+  {
+   "id": "T05-API-01",
+   "name": "test_unverified_business_cannot_publish",
+   "level": "Regression",
+   "task": "T05",
+   "result": "pass",
+   "duration": 0.08,
+   "detail": ""
+  },
+  {
+   "id": "T05-API-02",
+   "name": "test_brief_validation",
+   "level": "Regression",
+   "task": "T05",
+   "result": "pass",
+   "duration": 0.417,
+   "detail": ""
+  },
+  {
+   "id": "T05-API-03",
+   "name": "test_create_list_and_get_brief",
+   "level": "Regression",
+   "task": "T05",
+   "result": "pass",
+   "duration": 0.397,
+   "detail": ""
+  },
+  {
+   "id": "T05-API-04",
+   "name": "test_private_brief_hidden_from_other_creators",
+   "level": "Regression",
+   "task": "T05",
+   "result": "pass",
+   "duration": 0.594,
+   "detail": ""
+  },
+  {
+   "id": "T05-API-05",
+   "name": "test_creator_search_filters",
+   "level": "Regression",
+   "task": "T05",
+   "result": "pass",
+   "duration": 0.796,
+   "detail": ""
+  },
+  {
+   "id": "T05-API-06",
+   "name": "test_search_excludes_unavailable_and_suspended",
+   "level": "Regression",
+   "task": "T05",
+   "result": "pass",
+   "duration": 0.725,
+   "detail": ""
+  },
+  {
+   "id": "T05-API-07",
+   "name": "test_search_requires_business_role",
+   "level": "Regression",
+   "task": "T05",
+   "result": "pass",
+   "duration": 0.1,
+   "detail": ""
+  },
+  {
+   "id": "T06-API-01",
+   "name": "test_matches_ranked_with_reasons_and_confidence",
+   "level": "Regression",
+   "task": "T06",
+   "result": "pass",
+   "duration": 0.894,
+   "detail": ""
+  },
+  {
+   "id": "T06-API-02",
+   "name": "test_scores_sorted_descending_and_disclaimer_present",
+   "level": "Regression",
+   "task": "T06",
+   "result": "pass",
+   "duration": 0.985,
+   "detail": ""
+  },
+  {
+   "id": "T06-API-03",
+   "name": "test_exclusions_remove_creators_with_matching_tags",
+   "level": "Regression",
+   "task": "T06",
+   "result": "pass",
+   "duration": 1.019,
+   "detail": ""
+  },
+  {
+   "id": "T06-API-04",
+   "name": "test_only_owner_sees_matches",
+   "level": "Regression",
+   "task": "T06",
+   "result": "pass",
+   "duration": 1.468,
+   "detail": ""
+  },
+  {
+   "id": "T07-API-01",
+   "name": "test_invite_accept_creates_deal",
+   "level": "Regression",
+   "task": "T07",
+   "result": "pass",
+   "duration": 0.673,
+   "detail": ""
+  },
+  {
+   "id": "T07-API-02",
+   "name": "test_decline_creates_no_deal_and_cannot_respond_twice",
+   "level": "Regression",
+   "task": "T07",
+   "result": "pass",
+   "duration": 0.555,
+   "detail": ""
+  },
+  {
+   "id": "T07-API-03",
+   "name": "test_duplicate_invitation_rejected",
+   "level": "Regression",
+   "task": "T07",
+   "result": "pass",
+   "duration": 0.656,
+   "detail": ""
+  },
+  {
+   "id": "T07-API-04",
+   "name": "test_cannot_invite_suspended_or_to_others_brief",
+   "level": "Regression",
+   "task": "T07",
+   "result": "pass",
+   "duration": 1.309,
+   "detail": ""
+  },
+  {
+   "id": "T07-API-05",
+   "name": "test_only_invited_creator_can_respond",
+   "level": "Regression",
+   "task": "T07",
+   "result": "pass",
+   "duration": 1.018,
+   "detail": ""
+  },
+  {
+   "id": "T08-API-01",
+   "name": "test_only_parties_can_view_and_chat",
+   "level": "Regression",
+   "task": "T08",
+   "result": "pass",
+   "duration": 0.822,
+   "detail": ""
+  },
+  {
+   "id": "T08-API-02",
+   "name": "test_chat_messages_ordered_and_validated",
+   "level": "Regression",
+   "task": "T08",
+   "result": "pass",
+   "duration": 0.775,
+   "detail": ""
+  },
+  {
+   "id": "T08-API-03",
+   "name": "test_offer_counter_accept_locks_terms_and_creates_milestone",
+   "level": "Regression",
+   "task": "T08",
+   "result": "pass",
+   "duration": 0.574,
+   "detail": ""
+  },
+  {
+   "id": "T08-API-04",
+   "name": "test_new_offer_supersedes_open_offer_and_reject",
+   "level": "Regression",
+   "task": "T08",
+   "result": "pass",
+   "duration": 0.646,
+   "detail": ""
+  },
+  {
+   "id": "T08-API-05",
+   "name": "test_offer_validation",
+   "level": "Regression",
+   "task": "T08",
+   "result": "pass",
+   "duration": 0.819,
+   "detail": ""
+  },
+  {
+   "id": "T08-API-06",
+   "name": "test_change_request_creates_new_terms_version",
+   "level": "Regression",
+   "task": "T08",
+   "result": "pass",
+   "duration": 0.842,
+   "detail": ""
+  },
+  {
+   "id": "T08-API-07",
+   "name": "test_websocket_streams_live_events_to_parties_only",
+   "level": "Regression",
+   "task": "T08",
+   "result": "pass",
+   "duration": 0.832,
+   "detail": ""
+  },
+  {
+   "id": "T09-API-01",
+   "name": "test_fund_submit_approve_release_full_flow",
+   "level": "Regression",
+   "task": "T09",
+   "result": "pass",
+   "duration": 0.895,
+   "detail": ""
+  },
+  {
+   "id": "T09-API-02",
+   "name": "test_role_and_order_guards",
+   "level": "Regression",
+   "task": "T09",
+   "result": "pass",
+   "duration": 0.981,
+   "detail": ""
+  },
+  {
+   "id": "T09-API-03",
+   "name": "test_evidence_validation_and_duplicate_detection",
+   "level": "Regression",
+   "task": "T09",
+   "result": "pass",
+   "duration": 1.022,
+   "detail": ""
+  },
+  {
+   "id": "T09-API-04",
+   "name": "test_ledger_trial_balance_always_balanced",
+   "level": "Regression",
+   "task": "T09",
+   "result": "pass",
+   "duration": 1.574,
+   "detail": ""
+  },
+  {
+   "id": "T09-API-05",
+   "name": "test_ledger_requires_admin_and_money_requires_party",
+   "level": "Regression",
+   "task": "T09",
+   "result": "pass",
+   "duration": 0.719,
+   "detail": ""
+  },
+  {
+   "id": "T09-API-06",
+   "name": "test_webhook_signature_and_deduplication",
+   "level": "Regression",
+   "task": "T09",
+   "result": "pass",
+   "duration": 0.065,
+   "detail": ""
+  },
+  {
+   "id": "T10-API-01",
+   "name": "test_dispute_guards",
+   "level": "Regression",
+   "task": "T10",
+   "result": "pass",
+   "duration": 1.421,
+   "detail": ""
+  },
+  {
+   "id": "T10-API-02",
+   "name": "test_dispute_holds_funds_and_marks_deal",
+   "level": "Regression",
+   "task": "T10",
+   "result": "pass",
+   "duration": 0.821,
+   "detail": ""
+  },
+  {
+   "id": "T10-API-03",
+   "name": "test_partial_decision_splits_money_and_completes_deal",
+   "level": "Regression",
+   "task": "T10",
+   "result": "pass",
+   "duration": 0.935,
+   "detail": ""
+  },
+  {
+   "id": "T10-API-04",
+   "name": "test_refund_and_release_outcomes",
+   "level": "Regression",
+   "task": "T10",
+   "result": "pass",
+   "duration": 2.004,
+   "detail": ""
+  },
+  {
+   "id": "T10-API-05",
+   "name": "test_rework_returns_to_funded_and_allows_resubmission",
+   "level": "Regression",
+   "task": "T10",
+   "result": "pass",
+   "duration": 0.81,
+   "detail": ""
+  },
+  {
+   "id": "T10-API-06",
+   "name": "test_review_window_expiry_auto_releases",
+   "level": "Regression",
+   "task": "T10",
+   "result": "pass",
+   "duration": 0.778,
+   "detail": ""
+  },
+  {
+   "id": "T11-API-01",
+   "name": "test_rating_only_after_completion",
+   "level": "Regression",
+   "task": "T11",
+   "result": "pass",
+   "duration": 0.597,
+   "detail": ""
+  },
+  {
+   "id": "T11-API-02",
+   "name": "test_both_parties_rate_once_and_reputation_updates",
+   "level": "Regression",
+   "task": "T11",
+   "result": "pass",
+   "duration": 0.777,
+   "detail": ""
+  },
+  {
+   "id": "T11-API-03",
+   "name": "test_strangers_cannot_rate",
+   "level": "Regression",
+   "task": "T11",
+   "result": "pass",
+   "duration": 0.817,
+   "detail": ""
+  },
+  {
+   "id": "T12-API-01",
+   "name": "test_campaign_requires_every_rule_and_verified_owner",
+   "level": "Regression",
+   "task": "T12",
+   "result": "pass",
+   "duration": 0.469,
+   "detail": ""
+  },
+  {
+   "id": "T12-API-02",
+   "name": "test_campaign_budget_three_lines",
+   "level": "Regression",
+   "task": "T12",
+   "result": "pass",
+   "duration": 0.345,
+   "detail": ""
+  },
+  {
+   "id": "T12-API-03",
+   "name": "test_drafts_hidden_from_leads_and_publish_once",
+   "level": "Regression",
+   "task": "T12",
+   "result": "pass",
+   "duration": 0.515,
+   "detail": ""
+  },
+  {
+   "id": "T12-API-04",
+   "name": "test_lead_application_rules",
+   "level": "Regression",
+   "task": "T12",
+   "result": "pass",
+   "duration": 0.61,
+   "detail": ""
+  },
+  {
+   "id": "T12-API-05",
+   "name": "test_applications_ranked_and_selection_opens_deal",
+   "level": "Regression",
+   "task": "T12",
+   "result": "pass",
+   "duration": 0.585,
+   "detail": ""
+  },
+  {
+   "id": "T12-API-06",
+   "name": "test_campaign_lead_fee_uses_campaign_fee_rate",
+   "level": "Regression",
+   "task": "T12",
+   "result": "pass",
+   "duration": 0.682,
+   "detail": ""
+  },
+  {
+   "id": "T13-API-01",
+   "name": "test_pool_needs_agreed_lead_terms_and_correct_amount",
+   "level": "Regression",
+   "task": "T13",
+   "result": "pass",
+   "duration": 1.087,
+   "detail": ""
+  },
+  {
+   "id": "T13-API-02",
+   "name": "test_full_participant_flow_pays_incentive",
+   "level": "Regression",
+   "task": "T13",
+   "result": "pass",
+   "duration": 0.925,
+   "detail": ""
+  },
+  {
+   "id": "T13-API-03",
+   "name": "test_negative_feedback_is_paid_the_same",
+   "level": "Regression",
+   "task": "T13",
+   "result": "pass",
+   "duration": 0.805,
+   "detail": ""
+  },
+  {
+   "id": "T13-API-04",
+   "name": "test_duplicate_device_and_evidence_are_flagged",
+   "level": "Regression",
+   "task": "T13",
+   "result": "pass",
+   "duration": 1.36,
+   "detail": ""
+  },
+  {
+   "id": "T13-API-05",
+   "name": "test_capacity_duplicates_and_access",
+   "level": "Regression",
+   "task": "T13",
+   "result": "pass",
+   "duration": 1.103,
+   "detail": ""
+  },
+  {
+   "id": "T14-API-01",
+   "name": "test_report_funnel_ratings_themes_and_critical_feedback",
+   "level": "Regression",
+   "task": "T14",
+   "result": "pass",
+   "duration": 1.098,
+   "detail": ""
+  },
+  {
+   "id": "T14-API-02",
+   "name": "test_report_access_owner_and_lead_only",
+   "level": "Regression",
+   "task": "T14",
+   "result": "pass",
+   "duration": 1.405,
+   "detail": ""
+  },
+  {
+   "id": "T14-API-03",
+   "name": "test_close_requires_pending_verifications_and_refunds_unused_pool",
+   "level": "Regression",
+   "task": "T14",
+   "result": "pass",
+   "duration": 1.357,
+   "detail": ""
+  },
+  {
+   "id": "T14-API-04",
+   "name": "test_withdrawal_frees_a_place_and_owner_sees_short_names",
+   "level": "Regression",
+   "task": "T14",
+   "result": "pass",
+   "duration": 1.161,
+   "detail": ""
+  },
+  {
+   "id": "T15-API-01",
+   "name": "test_business_dashboard_counts_and_setup",
+   "level": "Regression",
+   "task": "T15",
+   "result": "pass",
+   "duration": 0.61,
+   "detail": ""
+  },
+  {
+   "id": "T15-API-02",
+   "name": "test_action_items_follow_the_deal",
+   "level": "Regression",
+   "task": "T15",
+   "result": "pass",
+   "duration": 1.121,
+   "detail": ""
+  },
+  {
+   "id": "T15-API-03",
+   "name": "test_lead_and_participant_dashboards",
+   "level": "Regression",
+   "task": "T15",
+   "result": "pass",
+   "duration": 1.08,
+   "detail": ""
+  },
+  {
+   "id": "T15-API-04",
+   "name": "test_admin_dashboard",
+   "level": "Regression",
+   "task": "T15",
+   "result": "pass",
+   "duration": 0.024,
+   "detail": ""
+  },
+  {
+   "id": "T16-API-01",
+   "name": "test_security_headers_and_request_id",
+   "level": "Regression",
+   "task": "T16",
+   "result": "pass",
+   "duration": 0.03,
+   "detail": ""
+  },
+  {
+   "id": "T16-API-02",
+   "name": "test_oversized_body_rejected",
+   "level": "Regression",
+   "task": "T16",
+   "result": "pass",
+   "duration": 0.02,
+   "detail": ""
+  },
+  {
+   "id": "T16-API-03",
+   "name": "test_rate_limit_on_dedicated_instance",
+   "level": "Regression",
+   "task": "T16",
+   "result": "pass",
+   "duration": 0.511,
+   "detail": ""
+  },
+  {
+   "id": "T16-API-04",
+   "name": "test_duplicate_pan_flagged_for_admin",
+   "level": "Regression",
+   "task": "T16",
+   "result": "pass",
+   "duration": 0.189,
+   "detail": ""
+  },
+  {
+   "id": "T16-API-05",
+   "name": "test_read_latency_p95_under_120ms",
+   "level": "Regression",
+   "task": "T16",
+   "result": "pass",
+   "duration": 1.142,
+   "detail": ""
+  },
+  {
+   "id": "T16-API-06",
+   "name": "test_write_latency_p95_under_250ms",
+   "level": "Regression",
+   "task": "T16",
+   "result": "pass",
+   "duration": 1.155,
+   "detail": ""
+  },
+  {
+   "id": "T18-API-01",
+   "name": "test_staging_refuses_weak_secrets",
+   "level": "Regression",
+   "task": "T18",
+   "result": "pass",
+   "duration": 0.009,
+   "detail": ""
+  },
+  {
+   "id": "T18-API-02",
+   "name": "test_unknown_env_refused",
+   "level": "Regression",
+   "task": "T18",
+   "result": "pass",
+   "duration": 0.008,
+   "detail": ""
+  },
+  {
+   "id": "T18-API-03",
+   "name": "test_staging_profile_behaviour",
+   "level": "Regression",
+   "task": "T18",
+   "result": "pass",
+   "duration": 0.589,
+   "detail": ""
+  },
+  {
+   "id": "T18-API-04",
+   "name": "test_rls_enabled_on_every_table",
+   "level": "Regression",
+   "task": "T18",
+   "result": "pass",
+   "duration": 0.027,
+   "detail": ""
+  },
+  {
+   "id": "T19-API-01",
+   "name": "test_brand_kind_saved_and_returned",
+   "level": "Regression",
+   "task": "T19",
+   "result": "pass",
+   "duration": 0.101,
+   "detail": ""
+  },
+  {
+   "id": "T19-API-02",
+   "name": "test_brand_kind_defaults_to_company_and_rejects_unknown",
+   "level": "Regression",
+   "task": "T19",
+   "result": "pass",
+   "duration": 0.093,
+   "detail": ""
+  },
+  {
+   "id": "T19-API-03",
+   "name": "test_every_brand_kind_accepted",
+   "level": "Regression",
+   "task": "T19",
+   "result": "pass",
+   "duration": 0.184,
+   "detail": ""
+  },
+  {
+   "id": "T19-API-04",
+   "name": "test_deal_list_shows_open_offer_amount_before_terms",
+   "level": "Regression",
+   "task": "T19",
+   "result": "pass",
+   "duration": 0.744,
+   "detail": ""
+  },
+  {
+   "id": "T20-API-01",
+   "name": "test_creator_keywords_free_text_normalised_and_order_kept",
+   "level": "Regression",
+   "task": "T20",
+   "result": "pass",
+   "duration": 0.128,
+   "detail": ""
+  },
+  {
+   "id": "T20-API-02",
+   "name": "test_creator_keyword_limits",
+   "level": "Regression",
+   "task": "T20",
+   "result": "pass",
+   "duration": 0.136,
+   "detail": ""
+  },
+  {
+   "id": "T20-API-03",
+   "name": "test_brief_with_keywords_only",
+   "level": "Regression",
+   "task": "T20",
+   "result": "pass",
+   "duration": 0.394,
+   "detail": ""
+  },
+  {
+   "id": "T20-API-04",
+   "name": "test_brief_needs_keywords_or_category",
+   "level": "Regression",
+   "task": "T20",
+   "result": "pass",
+   "duration": 0.364,
+   "detail": ""
+  },
+  {
+   "id": "T20-API-05",
+   "name": "test_keyword_matching_ranks_overlap_first_and_explains_it",
+   "level": "Regression",
+   "task": "T20",
+   "result": "pass",
+   "duration": 0.711,
+   "detail": ""
+  },
+  {
+   "id": "T20-API-06",
+   "name": "test_invitation_shows_brief_keywords",
+   "level": "Regression",
+   "task": "T20",
+   "result": "pass",
+   "duration": 0.578,
+   "detail": ""
+  },
+  {
+   "id": "T20-API-07",
+   "name": "test_search_finds_creators_by_their_keywords",
+   "level": "Regression",
+   "task": "T20",
+   "result": "pass",
+   "duration": 0.66,
+   "detail": ""
+  },
+  {
+   "id": "T20-API-08",
+   "name": "test_meta_exposes_broad_keyword_examples",
+   "level": "Regression",
+   "task": "T20",
+   "result": "pass",
+   "duration": 0.013,
+   "detail": ""
+  },
+  {
+   "id": "T21-API-01",
+   "name": "test_avatar_upload_served_and_shown_everywhere",
+   "level": "Regression",
+   "task": "T21",
+   "result": "pass",
+   "duration": 0.778,
+   "detail": ""
+  },
+  {
+   "id": "T21-API-02",
+   "name": "test_png_and_webp_accepted_type_from_bytes_not_header",
+   "level": "Regression",
+   "task": "T21",
+   "result": "pass",
+   "duration": 0.145,
+   "detail": ""
+  },
+  {
+   "id": "T21-API-03",
+   "name": "test_rejects_non_images_oversize_and_empty",
+   "level": "Regression",
+   "task": "T21",
+   "result": "pass",
+   "duration": 0.117,
+   "detail": ""
+  },
+  {
+   "id": "T21-API-04",
+   "name": "test_avatar_requires_sign_in",
+   "level": "Regression",
+   "task": "T21",
+   "result": "pass",
+   "duration": 0.015,
+   "detail": ""
+  },
+  {
+   "id": "T21-API-05",
+   "name": "test_logo_needs_business_with_organisation",
+   "level": "Regression",
+   "task": "T21",
+   "result": "pass",
+   "duration": 0.208,
+   "detail": ""
+  },
+  {
+   "id": "T21-API-06",
+   "name": "test_unknown_media_404",
+   "level": "Regression",
+   "task": "T21",
+   "result": "pass",
+   "duration": 0.015,
+   "detail": ""
+  },
+  {
+   "id": "T22-API-01",
+   "name": "test_every_platform_accepted_and_listed_in_meta",
+   "level": "Regression",
+   "task": "T22",
+   "result": "pass",
+   "duration": 0.479,
+   "detail": ""
+  },
+  {
+   "id": "T22-API-02",
+   "name": "test_creator_handle_verification_full_flow",
+   "level": "Regression",
+   "task": "T22",
+   "result": "pass",
+   "duration": 0.232,
+   "detail": ""
+  },
+  {
+   "id": "T22-API-03",
+   "name": "test_not_found_needs_a_reason_and_owner_can_retry_with_new_code",
+   "level": "Regression",
+   "task": "T22",
+   "result": "pass",
+   "duration": 0.181,
+   "detail": ""
+  },
+  {
+   "id": "T22-API-04",
+   "name": "test_ready_needs_code_and_only_owner_can_act",
+   "level": "Regression",
+   "task": "T22",
+   "result": "pass",
+   "duration": 0.255,
+   "detail": ""
+  },
+  {
+   "id": "T22-API-05",
+   "name": "test_brand_links_add_verify_and_validation",
+   "level": "Regression",
+   "task": "T22",
+   "result": "pass",
+   "duration": 0.35,
+   "detail": ""
+  },
+  {
+   "id": "T22-API-06",
+   "name": "test_discovery_cards_carry_ownership_and_url",
+   "level": "Regression",
+   "task": "T22",
+   "result": "pass",
+   "duration": 0.555,
+   "detail": ""
+  },
+  {
+   "id": "T23-API-01",
+   "name": "test_checklist_fits_entity_type_and_is_created_on_registration",
+   "level": "Regression",
+   "task": "T23",
+   "result": "pass",
+   "duration": 0.279,
+   "detail": ""
+  },
+  {
+   "id": "T23-API-02",
+   "name": "test_cannot_approve_until_every_item_reviewed_and_stage_moves",
+   "level": "Regression",
+   "task": "T23",
+   "result": "pass",
+   "duration": 0.567,
+   "detail": ""
+  },
+  {
+   "id": "T23-API-03",
+   "name": "test_public_brand_profile_shows_only_verified_items_and_hides_private_data",
+   "level": "Regression",
+   "task": "T23",
+   "result": "pass",
+   "duration": 0.25,
+   "detail": ""
+  },
+  {
+   "id": "T23-API-04",
+   "name": "test_profile_validation_allows_gmail",
+   "level": "Regression",
+   "task": "T23",
+   "result": "pass",
+   "duration": 0.141,
+   "detail": ""
+  },
+  {
+   "id": "T23-API-05",
+   "name": "test_overdue_recheck_pauses_new_briefs_until_admin_records_it",
+   "level": "Regression",
+   "task": "T23",
+   "result": "pass",
+   "duration": 0.59,
+   "detail": ""
+  },
+  {
+   "id": "T23-API-06",
+   "name": "test_due_soon_reminder_and_recheck_only_for_approved",
+   "level": "Regression",
+   "task": "T23",
+   "result": "pass",
+   "duration": 0.478,
+   "detail": ""
+  },
+  {
+   "id": "T23-API-07",
+   "name": "test_invitation_links_to_brand_profile_and_board_is_admin_only",
+   "level": "Regression",
+   "task": "T23",
+   "result": "pass",
+   "duration": 0.679,
+   "detail": ""
+  },
+  {
+   "id": "T25-API-01",
+   "name": "test_brand_sets_up_tracking_creator_sees_it_clicks_counted",
+   "level": "Regression",
+   "task": "T25",
+   "result": "pass",
+   "duration": 0.936,
+   "detail": ""
+  },
+  {
+   "id": "T25-API-02",
+   "name": "test_custom_promo_code_validated_and_unique",
+   "level": "Regression",
+   "task": "T25",
+   "result": "pass",
+   "duration": 1.484,
+   "detail": ""
+  },
+  {
+   "id": "T25-API-03",
+   "name": "test_sales_recorded_by_brand_give_cost_per_order_and_return",
+   "level": "Regression",
+   "task": "T25",
+   "result": "pass",
+   "duration": 0.711,
+   "detail": ""
+  },
+  {
+   "id": "T25-API-04",
+   "name": "test_strangers_cannot_see_results_and_unknown_link_404",
+   "level": "Regression",
+   "task": "T25",
+   "result": "pass",
+   "duration": 0.612,
+   "detail": ""
+  },
+  {
+   "id": "T26-API-01",
+   "name": "test_amplify_rows_totals_and_best_creators",
+   "level": "Regression",
+   "task": "T26",
+   "result": "pass",
+   "duration": 0.779,
+   "detail": ""
+  },
+  {
+   "id": "T26-API-02",
+   "name": "test_pulse_rows_responses_rating_and_cost_per_response",
+   "level": "Regression",
+   "task": "T26",
+   "result": "pass",
+   "duration": 1.187,
+   "detail": ""
+  },
+  {
+   "id": "T26-API-03",
+   "name": "test_empty_for_new_brand_and_business_only",
+   "level": "Regression",
+   "task": "T26",
+   "result": "pass",
+   "duration": 0.124,
+   "detail": ""
+  },
+  {
+   "id": "T27-API-01",
+   "name": "test_disclosure_check_endpoint",
+   "level": "Regression",
+   "task": "T27",
+   "result": "pass",
+   "duration": 0.722,
+   "detail": ""
+  },
+  {
+   "id": "T27-API-02",
+   "name": "test_full_draft_cycle_changes_then_approval",
+   "level": "Regression",
+   "task": "T27",
+   "result": "pass",
+   "duration": 0.801,
+   "detail": ""
+  },
+  {
+   "id": "T27-API-03",
+   "name": "test_validation_terms_first_and_privacy",
+   "level": "Regression",
+   "task": "T27",
+   "result": "pass",
+   "duration": 1.196,
+   "detail": ""
+  },
+  {
+   "id": "T28-API-01",
+   "name": "test_contacts_hidden_before_funding_and_shown_after",
+   "level": "Regression",
+   "task": "T28",
+   "result": "pass",
+   "duration": 0.74,
+   "detail": ""
+  },
+  {
+   "id": "T28-API-02",
+   "name": "test_rehire_after_completion_lower_fee_charged",
+   "level": "Regression",
+   "task": "T28",
+   "result": "pass",
+   "duration": 1.047,
+   "detail": ""
+  },
+  {
+   "id": "T28-API-03",
+   "name": "test_rehire_rules",
+   "level": "Regression",
+   "task": "T28",
+   "result": "pass",
+   "duration": 1.266,
+   "detail": ""
+  },
+  {
+   "id": "T30-API-01",
+   "name": "test_unauthenticated_page_redirects_relatively_to_access",
+   "level": "Regression",
+   "task": "T30",
+   "result": "pass",
+   "duration": 0.987,
+   "detail": ""
+  },
+  {
+   "id": "T30-API-02",
+   "name": "test_wrong_passcode_relative_redirect_with_error",
+   "level": "Regression",
+   "task": "T30",
+   "result": "pass",
+   "duration": 0.022,
+   "detail": ""
+  },
+  {
+   "id": "T30-API-03",
+   "name": "test_right_passcode_sets_secure_cookie_and_goes_back",
+   "level": "Regression",
+   "task": "T30",
+   "result": "pass",
+   "duration": 0.041,
+   "detail": ""
+  },
+  {
+   "id": "T30-API-04",
+   "name": "test_open_redirects_refused",
+   "level": "Regression",
+   "task": "T30",
+   "result": "pass",
+   "duration": 0.043,
+   "detail": ""
+  },
+  {
+   "id": "T31-API-01",
+   "name": "test_new_profiles_start_as_building_with_reasons",
+   "level": "Regression",
+   "task": "T31",
+   "result": "pass",
+   "duration": 0.081,
+   "detail": ""
+  },
+  {
+   "id": "T31-API-02",
+   "name": "test_completed_deals_and_good_reviews_raise_both_sides",
+   "level": "Regression",
+   "task": "T31",
+   "result": "pass",
+   "duration": 0.927,
+   "detail": ""
+  },
+  {
+   "id": "T31-API-03",
+   "name": "test_lost_dispute_lowers_reliability_for_the_losing_side",
+   "level": "Regression",
+   "task": "T31",
+   "result": "pass",
+   "duration": 0.909,
+   "detail": ""
+  },
+  {
+   "id": "T31-API-04",
+   "name": "test_trust_shown_on_creator_and_brand_profiles_and_unknown_404",
+   "level": "Regression",
+   "task": "T31",
+   "result": "pass",
+   "duration": 0.806,
+   "detail": ""
+  },
+  {
+   "id": "T31-API-05",
+   "name": "test_bot_previews_and_repeat_visits_are_not_counted",
+   "level": "Regression",
+   "task": "T31",
+   "result": "pass",
+   "duration": 0.928,
+   "detail": ""
+  },
+  {
+   "id": "T31-API-06",
+   "name": "test_no_raw_ip_is_stored",
+   "level": "Regression",
+   "task": "T31",
+   "result": "pass",
+   "duration": 0.769,
+   "detail": ""
+  },
+  {
+   "id": "T32-API-01",
+   "name": "test_release_issues_tax_invoice_to_brand_and_statement_to_creator",
+   "level": "Regression",
+   "task": "T32",
+   "result": "pass",
+   "duration": 0.85,
+   "detail": ""
+  },
+  {
+   "id": "T32-API-02",
+   "name": "test_interstate_buyer_gets_igst_and_gstin_on_invoice",
+   "level": "Regression",
+   "task": "T32",
+   "result": "pass",
+   "duration": 0.785,
+   "detail": ""
+  },
+  {
+   "id": "T32-API-03",
+   "name": "test_numbers_are_unique_and_sequential",
+   "level": "Regression",
+   "task": "T32",
+   "result": "pass",
+   "duration": 1.797,
+   "detail": ""
+  },
+  {
+   "id": "T32-API-04",
+   "name": "test_partial_dispute_invoices_only_the_released_share_and_full_refund_none",
+   "level": "Regression",
+   "task": "T32",
+   "result": "pass",
+   "duration": 1.849,
+   "detail": ""
+  },
+  {
+   "id": "T32-API-05",
+   "name": "test_spend_and_earnings_reports_json_and_csv",
+   "level": "Regression",
+   "task": "T32",
+   "result": "pass",
+   "duration": 1.027,
+   "detail": ""
+  },
+  {
+   "id": "T32-API-06",
+   "name": "test_invoices_are_private",
+   "level": "Regression",
+   "task": "T32",
+   "result": "pass",
+   "duration": 0.833,
+   "detail": ""
+  },
+  {
+   "id": "T33-API-01",
+   "name": "test_study_config_validated_at_creation",
+   "level": "Regression",
+   "task": "T33",
+   "result": "pass",
+   "duration": 0.469,
+   "detail": ""
+  },
+  {
+   "id": "T33-API-02",
+   "name": "test_groups_balanced_only_exposed_see_content_and_group_name_hidden",
+   "level": "Regression",
+   "task": "T33",
+   "result": "pass",
+   "duration": 1.653,
+   "detail": ""
+  },
+  {
+   "id": "T33-API-03",
+   "name": "test_submission_requires_valid_study_answers",
+   "level": "Regression",
+   "task": "T33",
+   "result": "pass",
+   "duration": 0.866,
+   "detail": ""
+  },
+  {
+   "id": "T33-API-04",
+   "name": "test_lift_report_counts_verified_answers_and_cost_per_verified_customer",
+   "level": "Regression",
+   "task": "T33",
+   "result": "pass",
+   "duration": 6.104,
+   "detail": ""
+  },
+  {
+   "id": "T33-API-05",
+   "name": "test_campaign_without_study_still_reports_cost_per_verified",
+   "level": "Regression",
+   "task": "T33",
+   "result": "pass",
+   "duration": 0.848,
+   "detail": ""
+  },
+  {
+   "id": "T34-API-01",
+   "name": "test_every_template_validates_its_setup",
+   "level": "Regression",
+   "task": "T34",
+   "result": "pass",
+   "duration": 0.615,
+   "detail": ""
+  },
+  {
+   "id": "T34-API-02",
+   "name": "test_concept_test_shows_concept_and_summarises_answers",
+   "level": "Regression",
+   "task": "T34",
+   "result": "pass",
+   "duration": 1.388,
+   "detail": ""
+  },
+  {
+   "id": "T34-API-03",
+   "name": "test_packaging_ab_splits_designs_and_compares",
+   "level": "Regression",
+   "task": "T34",
+   "result": "pass",
+   "duration": 4.673,
+   "detail": ""
+  },
+  {
+   "id": "T34-API-04",
+   "name": "test_taste_test_just_right_shares",
+   "level": "Regression",
+   "task": "T34",
+   "result": "pass",
+   "duration": 1.664,
+   "detail": ""
+  },
+  {
+   "id": "T34-API-05",
+   "name": "test_price_check_gives_acceptable_range",
+   "level": "Regression",
+   "task": "T34",
+   "result": "pass",
+   "duration": 2.092,
+   "detail": ""
+  },
+  {
+   "id": "T34-API-06",
+   "name": "test_nps_score",
+   "level": "Regression",
+   "task": "T34",
+   "result": "pass",
+   "duration": 1.714,
+   "detail": ""
+  },
+  {
+   "id": "T34-API-07",
+   "name": "test_proof_of_use_required_private_and_reuse_flagged",
+   "level": "Regression",
+   "task": "T34",
+   "result": "pass",
+   "duration": 1.062,
+   "detail": ""
+  },
+  {
+   "id": "T34-API-08",
+   "name": "test_campaign_without_proof_rejects_upload",
+   "level": "Regression",
+   "task": "T34",
+   "result": "pass",
+   "duration": 0.573,
+   "detail": ""
+  },
+  {
+   "id": "T35-API-01",
+   "name": "test_live_check_reports_claims",
+   "level": "Regression",
+   "task": "T35",
+   "result": "pass",
+   "duration": 0.555,
+   "detail": ""
+  },
+  {
+   "id": "T35-API-02",
+   "name": "test_high_risk_claim_needs_brand_proof_confirmation",
+   "level": "Regression",
+   "task": "T35",
+   "result": "pass",
+   "duration": 0.608,
+   "detail": ""
+  },
+  {
+   "id": "T35-API-03",
+   "name": "test_medium_flags_do_not_block_approval",
+   "level": "Regression",
+   "task": "T35",
+   "result": "pass",
+   "duration": 0.61,
+   "detail": ""
+  },
+  {
+   "id": "T35-API-04",
+   "name": "test_live_post_needs_approved_draft_and_label",
+   "level": "Regression",
+   "task": "T35",
+   "result": "pass",
+   "duration": 1.646,
+   "detail": ""
+  },
+  {
+   "id": "T35-API-05",
+   "name": "test_brand_checks_until_period_ends_then_kept_up",
+   "level": "Regression",
+   "task": "T35",
+   "result": "pass",
+   "duration": 0.76,
+   "detail": ""
+  },
+  {
+   "id": "T35-API-06",
+   "name": "test_taken_down_early_is_recorded_and_lowers_creator_trust",
+   "level": "Regression",
+   "task": "T35",
+   "result": "pass",
+   "duration": 0.853,
+   "detail": ""
+  },
+  {
+   "id": "T36-API-01",
+   "name": "test_full_deal_journey_notifies_each_side",
+   "level": "Regression",
+   "task": "T36",
+   "result": "pass",
+   "duration": 1.136,
+   "detail": ""
+  },
+  {
+   "id": "T36-API-02",
+   "name": "test_unread_count_mark_read_and_read_all",
+   "level": "Regression",
+   "task": "T36",
+   "result": "pass",
+   "duration": 0.804,
+   "detail": ""
+  },
+  {
+   "id": "T36-API-03",
+   "name": "test_inbox_is_per_role_profile",
+   "level": "Regression",
+   "task": "T36",
+   "result": "pass",
+   "duration": 0.068,
+   "detail": ""
+  },
+  {
+   "id": "T37-API-01",
+   "name": "test_top_up_limits_idempotency_and_history",
+   "level": "Regression",
+   "task": "T37",
+   "result": "pass",
+   "duration": 0.516,
+   "detail": ""
+  },
+  {
+   "id": "T37-API-02",
+   "name": "test_fund_milestone_from_wallet_and_insufficient_balance",
+   "level": "Regression",
+   "task": "T37",
+   "result": "pass",
+   "duration": 0.716,
+   "detail": ""
+  },
+  {
+   "id": "T37-API-03",
+   "name": "test_fund_incentive_pool_from_wallet",
+   "level": "Regression",
+   "task": "T37",
+   "result": "pass",
+   "duration": 0.6,
+   "detail": ""
+  },
+  {
+   "id": "T37-API-04",
+   "name": "test_refunds_move_into_wallet_and_withdraw",
+   "level": "Regression",
+   "task": "T37",
+   "result": "pass",
+   "duration": 1.024,
+   "detail": ""
+  },
+  {
+   "id": "T38-API-01",
+   "name": "test_new_brand_starts_at_learn",
+   "level": "Regression",
+   "task": "T38",
+   "result": "pass",
+   "duration": 0.365,
+   "detail": ""
+  },
+  {
+   "id": "T38-API-02",
+   "name": "test_loop_advances_with_real_progress_and_drafts_brief_from_feedback",
+   "level": "Regression",
+   "task": "T38",
+   "result": "pass",
+   "duration": 2.059,
+   "detail": ""
+  },
+  {
+   "id": "T38-API-03",
+   "name": "test_brief_draft_is_private_to_the_owner",
+   "level": "Regression",
+   "task": "T38",
+   "result": "pass",
+   "duration": 0.974,
+   "detail": ""
+  },
+  {
+   "id": "T39-API-01",
+   "name": "test_rate_guide_by_band_engagement_and_own_rate",
+   "level": "Regression",
+   "task": "T39",
+   "result": "pass",
+   "duration": 0.281,
+   "detail": ""
+  },
+  {
+   "id": "T39-API-02",
+   "name": "test_share_link_opt_in_slug_rules_and_public_page_without_contacts",
+   "level": "Regression",
+   "task": "T39",
+   "result": "pass",
+   "duration": 0.618,
+   "detail": ""
+  },
+  {
+   "id": "T39-API-03",
+   "name": "test_featured_posts_only_own_and_still_up",
+   "level": "Regression",
+   "task": "T39",
+   "result": "pass",
+   "duration": 0.936,
+   "detail": ""
+  },
+  {
+   "id": "T40-API-01",
+   "name": "test_shortlist_crud_and_privacy",
+   "level": "Regression",
+   "task": "T40",
+   "result": "pass",
+   "duration": 1.234,
+   "detail": ""
+  },
+  {
+   "id": "T40-API-02",
+   "name": "test_invite_whole_shortlist_skips_unavailable_unverified_and_already_invited",
+   "level": "Regression",
+   "task": "T40",
+   "result": "pass",
+   "duration": 1.601,
+   "detail": ""
+  },
+  {
+   "id": "T40-API-03",
+   "name": "test_contract_templates_starters_custom_and_compose",
+   "level": "Regression",
+   "task": "T40",
+   "result": "pass",
+   "duration": 0.95,
+   "detail": ""
+  },
+  {
+   "id": "T41-API-01",
+   "name": "test_placements_need_tracking_brand_only_and_unique_names",
+   "level": "Regression",
+   "task": "T41",
+   "result": "pass",
+   "duration": 0.71,
+   "detail": ""
+  },
+  {
+   "id": "T41-API-02",
+   "name": "test_scans_counted_per_placement_tagged_and_separate_from_link_clicks",
+   "level": "Regression",
+   "task": "T41",
+   "result": "pass",
+   "duration": 0.917,
+   "detail": ""
+  },
+  {
+   "id": "T42-API-01",
+   "name": "test_index_publishes_quartiles_once_enough_brands_and_hides_small_cells",
+   "level": "Integration",
+   "task": "T42",
+   "result": "pass",
+   "duration": 4.271,
+   "detail": ""
+  },
+  {
+   "id": "T42-API-02",
+   "name": "test_brand_with_no_activity_sees_blanks_not_errors",
+   "level": "Integration",
+   "task": "T42",
+   "result": "pass",
+   "duration": 0.344,
+   "detail": ""
+  },
+  {
+   "id": "T01-E2E-01",
+   "name": "Landing page renders hero, live fee calculator and API status",
+   "task": "T01",
+   "result": "pass",
+   "duration": 3.06,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T01-E2E-02",
+   "name": "Landing page is responsive on mobile",
+   "task": "T01",
+   "result": "pass",
+   "duration": 0.79,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T02-E2E-01",
+   "name": "New user signs in with OTP, picks roles and lands on dashboard",
+   "task": "T02",
+   "result": "pass",
+   "duration": 4.12,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T02-E2E-02",
+   "name": "Wrong OTP shows a clear error",
+   "task": "T02",
+   "result": "pass",
+   "duration": 1.68,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T02-E2E-03",
+   "name": "Participant role requires adult confirmation",
+   "task": "T02",
+   "result": "pass",
+   "duration": 2.13,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T03-E2E-01",
+   "name": "Creator builds profile with suggested tags and adds social accounts",
+   "task": "T03",
+   "result": "pass",
+   "duration": 4.07,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T03-E2E-02",
+   "name": "Lead and participant complete their profiles",
+   "task": "T03",
+   "result": "pass",
+   "duration": 5.9,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T04-E2E-01",
+   "name": "Business submits organisation; admin requests info, then approves",
+   "task": "T04",
+   "result": "pass",
+   "duration": 9.22,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T05-E2E-01",
+   "name": "Verified business publishes a brief and discovers creators with filters",
+   "task": "T05",
+   "result": "pass",
+   "duration": 6.43,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T06-E2E-01",
+   "name": "Brief shows ranked creator matches with explanations",
+   "task": "T06",
+   "result": "pass",
+   "duration": 4.03,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T07-E2E-01",
+   "name": "Business invites a creator; creator accepts and a deal opens",
+   "task": "T07",
+   "result": "pass",
+   "duration": 4.73,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T08-E2E-01",
+   "name": "Live chat and offer negotiation lock agreed terms",
+   "task": "T08",
+   "result": "pass",
+   "duration": 6.58,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T09-E2E-01",
+   "name": "Fund, deliver, approve: partner-held funds released with ledger trail",
+   "task": "T09",
+   "result": "pass",
+   "duration": 6.63,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T10-E2E-01",
+   "name": "Business disputes a submission; admin decides a 60% partial release",
+   "task": "T10",
+   "result": "pass",
+   "duration": 5.53,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T11-E2E-01",
+   "name": "Both parties rate after completion; reputation appears on the profile",
+   "task": "T11",
+   "result": "pass",
+   "duration": 3.22,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T12-E2E-01",
+   "name": "Business publishes a campaign; leads apply; best-fit lead selected",
+   "task": "T12",
+   "result": "pass",
+   "duration": 6.21,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T13-E2E-01",
+   "name": "Owner funds incentives; participant consents and gives honest feedback; lead verifies and pays",
+   "task": "T13",
+   "result": "pass",
+   "duration": 9.05,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T14-E2E-01",
+   "name": "Campaign report: funnel, ratings, themes, critical feedback, method; close and refund",
+   "task": "T14",
+   "result": "pass",
+   "duration": 5.92,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T15-E2E-01",
+   "name": "Role-aware dashboards with live figures and next actions",
+   "task": "T15",
+   "result": "pass",
+   "duration": 5.64,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T15-E2E-02",
+   "name": "Mobile layouts: dashboard, Deal Room, tasks and role switcher (390\u00d7844)",
+   "task": "T15",
+   "result": "pass",
+   "duration": 4.64,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T16-E2E-01",
+   "name": "Web performance budget and security headers on key pages",
+   "task": "T16",
+   "result": "pass",
+   "duration": 3.83,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T16-E2E-02",
+   "name": "Admin sees duplicate-PAN risk flag before approving",
+   "task": "T16",
+   "result": "pass",
+   "duration": 1.17,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T17-E2E-01",
+   "name": "Amplivoca brand: title, logo, tagline and division names across key screens",
+   "task": "T17",
+   "result": "pass",
+   "duration": 3.67,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T19-E2E-01",
+   "name": "Brand wording and type, invite from a creator profile, open-offer amount, mobile invite sheet",
+   "task": "T19",
+   "result": "pass",
+   "duration": 6.08,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T20-E2E-01",
+   "name": "Creators and brands write their own keywords with guidance; matching explains keyword overlap",
+   "task": "T20",
+   "result": "pass",
+   "duration": 5.78,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T21-E2E-01",
+   "name": "Creator uploads a profile photo; brand uploads its official logo; photos show on cards and profiles",
+   "task": "T21",
+   "result": "pass",
+   "duration": 4.58,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T22-E2E-01",
+   "name": "Creator verifies a Threads account with a bio code; brand verifies its website; admin confirms both",
+   "task": "T22",
+   "result": "pass",
+   "duration": 6.47,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T23-E2E-01",
+   "name": "Home page explains verification; admin ticks the document checklist; creators see 'What we verified'; 4-monthly re-check",
+   "task": "T23",
+   "result": "pass",
+   "duration": 10.69,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T25-E2E-01",
+   "name": "Brand creates a tracked link and promo code; clicks and recorded sales show cost per order",
+   "task": "T25",
+   "result": "pass",
+   "duration": 4.63,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T26-E2E-01",
+   "name": "Brand sees creator deals and customer campaigns in one Results view with cost per result",
+   "task": "T26",
+   "result": "pass",
+   "duration": 2.74,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T27-E2E-01",
+   "name": "Creator shares a draft; live ad-label check; brand asks for changes, then approves",
+   "task": "T27",
+   "result": "pass",
+   "duration": 7.86,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T28-E2E-01",
+   "name": "Contact details hidden until money is held; brand hires the creator again at a lower fee",
+   "task": "T28",
+   "result": "pass",
+   "duration": 3.94,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T31-E2E-01",
+   "name": "Two-way trust score with reasons on creators and brands; bot and repeat clicks are not counted",
+   "task": "T31",
+   "result": "pass",
+   "duration": 5.0,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T32-E2E-01",
+   "name": "GST tax invoice for the platform fee, payout statement for the creator, monthly spend report with CSV download",
+   "task": "T32",
+   "result": "pass",
+   "duration": 3.84,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T33-E2E-01",
+   "name": "Brand lift study: random exposed/control groups, same questions, lift with confidence and cost per verified customer",
+   "task": "T33",
+   "result": "pass",
+   "duration": 11.83,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T34-E2E-01",
+   "name": "Research templates (taste test shown) with proof of use: participant uploads a receipt, lead sees it, brand sees results",
+   "task": "T34",
+   "result": "pass",
+   "duration": 9.92,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T35-E2E-01",
+   "name": "Risky-claim pre-check before approval, then post-live checks that the post stays up for the agreed days",
+   "task": "T35",
+   "result": "pass",
+   "duration": 8.0,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T36-E2E-01",
+   "name": "Notification centre: bell with unread count, panel, jump to the right page, mark all read",
+   "task": "T36",
+   "result": "pass",
+   "duration": 3.75,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T37-E2E-01",
+   "name": "Prepaid wallet: brand tops up, funds a milestone instantly from the balance, sees the history",
+   "task": "T37",
+   "result": "pass",
+   "duration": 4.08,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T38-E2E-01",
+   "name": "Growth loop: brand sees the next step, drafts a creator brief from real customer feedback",
+   "task": "T38",
+   "result": "pass",
+   "duration": 3.38,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T39-E2E-01",
+   "name": "Creator rate guide and public portfolio link; brands see typical rates for the creator's size",
+   "task": "T39",
+   "result": "pass",
+   "duration": 3.9,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T40-E2E-01",
+   "name": "Saved shortlists with one-click invite to a brief, and contract templates applied when accepting an offer",
+   "task": "T40",
+   "result": "pass",
+   "duration": 6.21,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T41-E2E-01",
+   "name": "Offline QR codes: brand adds a QR per placement, downloads it, and sees scans per place",
+   "task": "T41",
+   "result": "pass",
+   "duration": 2.45,
+   "detail": "",
+   "shots": [],
+   "level": "E2E regression"
+  },
+  {
+   "id": "T42-E2E-01",
+   "name": "Amplivoca India Index: anonymised benchmarks, and a brand's own numbers against them",
+   "task": "T42",
+   "result": "pass",
+   "duration": 3.11,
+   "detail": "",
+   "shots": [
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T42/T42-44-01.png",
+     "caption": "India Index: creator deal values by audience size, cost per order/click, cost per verified customer, trust rates"
+    },
+    {
+     "file": "/home/claude/ubgm/tests/results/shots/T42/T42-44-02.png",
+     "caption": "Brand compares its own cost per order, click and verified customer with the index"
+    }
+   ],
+   "level": "E2E"
+  }
+ ],
+ "summary": {
+  "Static": {
+   "pass": 3,
+   "fail": 0,
+   "skip": 0
+  },
+  "Unit": {
+   "pass": 71,
+   "fail": 0,
+   "skip": 0
+  },
+  "Regression": {
+   "pass": 204,
+   "fail": 0,
+   "skip": 0
+  },
+  "Integration": {
+   "pass": 2,
+   "fail": 0,
+   "skip": 0
+  },
+  "E2E regression": {
+   "pass": 43,
+   "fail": 0,
+   "skip": 0
+  },
+  "E2E": {
+   "pass": 1,
+   "fail": 0,
+   "skip": 0
+  }
+ },
+ "passed": true
+}

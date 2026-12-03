@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Megaphone, Trophy, Users } from "lucide-react";
 import { api } from "@/lib/api";
+import { YouVsIndex } from "@/components/features/benchmarks";
 import { Card, EmptyState, inr, PageHeader, Skeleton, StatusBadge } from "@/components/ui";
 
 const money = (n?: number | null) => (n == null ? "—" : inr(n));
@@ -56,6 +57,7 @@ export default function Results() {
             ))}</tbody></table></div>
         )}
       </Card>
+      <YouVsIndex />
     </div>
   );
 }
