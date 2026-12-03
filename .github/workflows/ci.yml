@@ -54,7 +54,7 @@ jobs:
           python-version: "3.12"
       - name: API integration and regression tests
         run: |
-          pip install httpx pytest websockets
+          pip install httpx pytest websockets pillow
           API=http://127.0.0.1:8080/api/v1 pytest -q tests/api
       - name: API log on failure
         if: failure()
