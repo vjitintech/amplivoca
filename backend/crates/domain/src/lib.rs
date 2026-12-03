@@ -2,6 +2,7 @@
 //! Each module is unit-tested in isolation.
 pub mod brand_checks;
 pub mod campaign;
+pub mod contact;
 pub mod deal;
 pub mod disclosure;
 pub mod keywords;

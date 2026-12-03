@@ -125,6 +125,7 @@ pub fn router(state: AppState) -> Router {
         .route("/deals/{id}/drafts", get(routes::drafts::list).post(routes::drafts::submit))
         .route("/drafts/{id}/review", post(routes::drafts::review))
         .route("/disclosure/check", post(routes::drafts::check))
+        .route("/deals/{id}/rehire", post(routes::rehire::rehire))
         // @routes-end
         ;
 

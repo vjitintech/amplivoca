@@ -71,6 +71,16 @@ pub fn ensure_party(d: &DealRow, profile: Uuid) -> AppResult<()> {
 }
 
 async fn title_of(st: &AppState, d: &DealRow) -> AppResult<String> {
+    let own: Option<String> = sqlx::query_scalar(
+        "SELECT title FROM deal WHERE source_id = $1 AND title IS NOT NULL LIMIT 1",
+    )
+    .bind(d.source_id)
+    .fetch_optional(&st.db)
+    .await?
+    .flatten();
+    if let Some(t) = own {
+        return Ok(t);
+    }
     let t: Option<String> = if d.division == "a" {
         sqlx::query_scalar(
             "SELECT b.title FROM invitation i JOIN brief b ON b.id = i.brief_id WHERE i.id = $1",
@@ -166,7 +176,13 @@ pub async fn deal_view(st: &AppState, id: Uuid, viewer: Uuid) -> AppResult<Value
             .bind(id)
             .fetch_all(&st.db)
             .await?;
+    let (fee, rehire_of): (Option<i32>, Option<Uuid>) =
+        sqlx::query_as("SELECT fee_bps, rehire_of FROM deal WHERE id = $1")
+            .bind(id)
+            .fetch_one(&st.db)
+            .await?;
     Ok(json!({
+        "fee_bps": fee.unwrap_or(crate::routes::rehire::STANDARD_FEE_BPS), "rehire_of": rehire_of,
         "id": id, "division": d.division, "status": d.status, "title": title_of(st, &d).await?, "terms_version": d.terms_version,
         "you": if d.owner == viewer { "owner" } else { "provider" },
         "owner": { "profile_id": d.owner, "name": party_name(st, d.owner).await? },
@@ -230,6 +246,19 @@ pub async fn post_message(
             "Messages must be 1 to 4,000 characters.".into(),
         ));
     }
+    // T28: contact details stay hidden until the first payment is held in escrow.
+    let held: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM milestone WHERE deal_id = $1 AND status IN ('funded','submitted','approved','released','disputed'))",
+    )
+    .bind(id)
+    .fetch_one(&st.db)
+    .await?;
+    let (masked, hidden) = if held {
+        (body.to_string(), false)
+    } else {
+        domain::contact::mask(body)
+    };
+    let body = masked.as_str();
     let mid = Uuid::now_v7();
     let at: chrono::DateTime<chrono::Utc> = sqlx::query_scalar(
         "INSERT INTO message (id, deal_id, sender, body) VALUES ($1,$2,$3,$4) RETURNING created_at",
@@ -242,7 +271,9 @@ pub async fn post_message(
     .await?;
     let m = json!({ "id": mid, "sender": ctx.profile_id, "body": body, "created_at": at });
     st.hub.publish(id, "message.created", m.clone());
-    Ok(Json(m))
+    let mut out = m;
+    out["contact_hidden"] = json!(hidden);
+    Ok(Json(out))
 }
 
 #[derive(Deserialize)]

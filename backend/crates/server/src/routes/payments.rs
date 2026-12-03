@@ -58,7 +58,15 @@ pub async fn fee_bps_for(tx: &mut Transaction<'_, Postgres>, d: &DealRow) -> App
                 .await?;
         Ok(bps.unwrap_or(1000) as i64)
     } else {
-        Ok(1000)
+        // T28: repeat hires carry a lower fee stored on the deal.
+        let bps: Option<i32> = sqlx::query_scalar(
+            "SELECT fee_bps FROM deal WHERE source_id = $1 AND division = 'a' LIMIT 1",
+        )
+        .bind(d.source_id)
+        .fetch_optional(&mut **tx)
+        .await?
+        .flatten();
+        Ok(bps.unwrap_or(1000) as i64)
     }
 }
 

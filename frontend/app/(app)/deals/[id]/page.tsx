@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -32,8 +33,9 @@ export default function DealRoom({ params }: { params: Promise<{ id: string }> }
             <span className={cx("flex items-center gap-1.5 text-[12px] font-medium", live ? "text-emerald-700" : "text-muted")} data-testid="live"><span className={cx("h-2 w-2 rounded-full", live ? "bg-emerald-500 animate-pulse" : "bg-slate-300")} />{live ? "Live" : "Connecting…"}</span>
           </div>
           <h1 className="mt-2 font-display text-[28px] font-bold leading-tight">{d.title}</h1>
-          <p className="mt-0.5 text-[14px] text-muted">with <span className="font-semibold text-ink">{other.name}</span></p>
+          <p className="mt-0.5 text-[14px] text-muted">with <span className="font-semibold text-ink">{other.name}</span>{d.division === "a" && d.fee_bps < 1000 && <Badge tone="green" className="ml-2">Repeat hire · {d.fee_bps / 100}% fee</Badge>}</p>
         </div>
+        {d.you === "owner" && d.division === "a" && d.status === "completed" && <Rehire dealId={d.id} />}
       </div>
       <Card className="mb-6 p-4">
         <ol className="flex items-center gap-2" data-testid="stepper">
@@ -83,12 +85,15 @@ function Chat({ dealId, me, names }: { dealId: string; me: string; names: Record
       setText("");
       return { tmp };
     },
-    onSuccess: (m, _b, ctx) => qc.setQueryData(["messages", dealId], (old: any) => ({ items: old.items.filter((x: any) => x.id !== ctx?.tmp.id && x.id !== m.id).concat(m).sort((a: any, b: any) => a.created_at.localeCompare(b.created_at)) })),
+    onSuccess: (m, _b, ctx) => {
+      qc.setQueryData(["messages", dealId], (old: any) => ({ items: old.items.filter((x: any) => x.id !== ctx?.tmp.id && x.id !== m.id).concat(m).sort((a: any, b: any) => a.created_at.localeCompare(b.created_at)) }));
+      if (m.contact_hidden) toast("err", "Contact details are hidden until the first payment is held — this keeps both of you protected.");
+    },
     onError: (e, _b, ctx) => { qc.setQueryData(["messages", dealId], (old: any) => ({ items: old.items.filter((x: any) => x.id !== ctx?.tmp.id) })); toast("err", (e as ApiError).message); },
   });
   return (
     <Card className="flex h-[640px] flex-col overflow-hidden">
-      <div className="border-b border-line px-5 py-3.5 font-display text-[16px] font-semibold">Conversation</div>
+      <div className="border-b border-line px-5 py-3.5"><div className="font-display text-[16px] font-semibold">Conversation</div><div className="text-[12px] text-muted" data-testid="contact-note">Phone numbers, emails and chat links appear once the first payment is held.</div></div>
       <div className="flex-1 space-y-3 overflow-y-auto bg-gradient-to-b from-white to-canvas px-5 py-4" data-testid="messages">
         {q.data?.items.length === 0 && <div className="mt-20 text-center text-[13.5px] text-muted">Say hello — agree scope here, then lock it in with a structured offer.</div>}
         {q.data?.items.map((m: any) => {
@@ -179,5 +184,21 @@ function Terms({ t }: { t: any }) {
         <div className="text-[12px] text-muted">Accepted {new Date(t.accepted_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Changes need both parties to agree.</div>
       </dl>
     </Card>
+  );
+}
+
+function Rehire({ dealId }: { dealId: string }) {
+  const router = useRouter();
+  const toast = useToast();
+  const m = useMutation({
+    mutationFn: () => api<any>(`/deals/${dealId}/rehire`, { body: {} }),
+    onSuccess: (r) => { toast("ok", r.existing ? "You already have an open repeat deal — opening it" : "New deal started at the repeat-work fee"); router.push(`/deals/${r.deal_id}`); },
+    onError: (e) => toast("err", (e as ApiError).message),
+  });
+  return (
+    <div className="text-right">
+      <Button onClick={() => m.mutate()} loading={m.isPending} data-testid="rehire"><Repeat2 className="h-4 w-4" /> Hire again</Button>
+      <div className="mt-1 text-[12px] text-muted">8% fee instead of 10% for repeat work</div>
+    </div>
   );
 }

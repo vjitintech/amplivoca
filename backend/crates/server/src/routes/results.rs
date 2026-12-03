@@ -16,7 +16,7 @@ fn per(cost: i64, n: i64) -> Option<i64> {
 pub async fn overview(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Json<Value>> {
     ctx.require(&["business"])?;
     let deals: Vec<DealRow> = sqlx::query_as(
-        "SELECT d.id, COALESCE(b.title, 'Creator deal'), a.display_name, d.provider_profile, d.status,
+        "SELECT d.id, COALESCE(d.title, b.title, 'Creator deal'), a.display_name, d.provider_profile, d.status,
                 COALESCE((SELECT sum(m.amount) FROM milestone m WHERE m.deal_id = d.id AND m.status <> 'refunded'), 0)::bigint,
                 COALESCE(t.clicks, 0),
                 COALESCE((SELECT sum(s.orders) FROM deal_sale s WHERE s.deal_id = d.id), 0)::bigint,

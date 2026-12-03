@@ -1230,6 +1230,35 @@ def t27_drafts(page, s):
     s.snap("Draft 2 approved to post; draft 1 keeps the brand's note for the record")
 
 
+# ---------------- T28 ----------------
+@journey("T28", "Contact details hidden until money is held; brand hires the creator again at a lower fee")
+def t28_on_platform(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    bp, kp = b["pids"]["business"], kiran["pids"]["creator"]
+    browser_as(page, kiran, "creator")
+    page.goto(f"{WEB}/deals/{deal}")
+    expect(page.get_by_test_id("contact-note")).to_contain_text("appear once the first payment is held")
+    page.get_by_placeholder("Write a message…").fill("Let's talk on WhatsApp, 98765 43210")
+    page.get_by_role("button", name="Send").click()
+    expect(page.get_by_text("Contact details are hidden until the first payment is held")).to_be_visible()
+    expect(page.get_by_test_id("messages")).to_contain_text("[contact hidden until the first payment is held]")
+    expect(page.get_by_test_id("messages")).not_to_contain_text("98765 43210")
+    s.snap("Before any payment is held, phone numbers and emails in chat are hidden")
+    mid = api_call(b, "GET", f"/deals/{deal}", profile=bp)["milestones"][0]["id"]
+    api_call(b, "POST", f"/milestones/{mid}/fund", {}, bp)
+    api_call(kiran, "POST", f"/milestones/{mid}/evidence", {"description": "Both reels published with #ad and 3 stories", "url": "https://instagram.com/p/xyz789"}, kp)
+    api_call(b, "POST", f"/milestones/{mid}/approve", {}, bp)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/deals/{deal}")
+    expect(page.get_by_test_id("rehire")).to_be_visible()
+    s.snap("Completed deal: 'Hire again' at 8% instead of 10% for repeat work")
+    page.get_by_test_id("rehire").click()
+    expect(page.get_by_text("New deal started at the repeat-work fee")).to_be_visible()
+    expect(page.get_by_text("Repeat hire · 8% fee")).to_be_visible()
+    expect(page.get_by_role("heading", level=1)).to_contain_text("(repeat)")
+    s.snap("New repeat deal opens straight away, marked with the lower fee")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])
