@@ -1615,6 +1615,26 @@ def t40_shortlists_templates(page, s):
     s.snap("Accepting an offer: one tap fills deliverables, usage rights, revisions and exclusivity from a template")
 
 
+@journey("T41", "Offline QR codes: brand adds a QR per placement, downloads it, and sees scans per place")
+def t41_qr(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    bp = b["pids"]["business"]
+    api_call(b, "POST", f"/deals/{deal}/tracking", {"destination_url": "https://milletbites.example/launch"}, bp)
+    res = api_call(b, "POST", f"/deals/{deal}/placements", {"label": "Store counter, Ameerpet"}, bp)
+    for i in range(5):
+        human_click(API + res["placements"][0]["path"], 40 + i)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/deals/{deal}")
+    qr = page.get_by_test_id("qr-placements")
+    qr.get_by_label("QR placement name").fill("Event stall, Gachibowli")
+    qr.get_by_role("button", name="Add QR code").click()
+    expect(qr.get_by_test_id("qr-placement")).to_have_count(2)
+    expect(qr.get_by_test_id("qr-image").first).to_be_visible()
+    expect(qr.get_by_test_id("qr-placement").first).to_contain_text("5")
+    qr.scroll_into_view_if_needed()
+    s.snap("Printable QR codes per offline placement, each with its own scan count (store counter: 5 scans)")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

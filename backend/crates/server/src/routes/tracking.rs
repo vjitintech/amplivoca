@@ -87,7 +87,10 @@ pub async fn results_json(st: &AppState, deal: Uuid) -> AppResult<Value> {
     let clicks = t.as_ref().map(|x| x.3).unwrap_or(0);
     let filtered = t.as_ref().map(|x| x.4).unwrap_or(0);
     let per = |n: i64| cost.filter(|_| n > 0).map(|c| c / n);
+    let placements = placements_json(st, deal).await?;
+    let scans: i64 = placements.iter().filter_map(|p| p["scans"].as_i64()).sum();
     Ok(json!({
+        "placements": placements, "qr_scans": scans,
         "tracking": t.map(|(s, d, p, _, _)| json!({ "path": format!("/r/{s}"), "slug": s, "destination_url": d, "promo_code": p })),
         "clicks": clicks, "filtered_clicks": filtered, "orders": orders, "revenue": revenue, "cost": cost,
         "cost_per_click": per(clicks), "cost_per_order": per(orders),
@@ -294,12 +297,17 @@ pub async fn follow(
     Path(s): Path<String>,
     headers: HeaderMap,
 ) -> Response {
-    let row: Result<Option<(Uuid, String)>, _> =
-        sqlx::query_as("SELECT deal_id, destination_url FROM deal_tracking WHERE slug = $1")
-            .bind(&s)
-            .fetch_optional(&st.db)
-            .await;
-    let (deal, url) = match row {
+    // T41: a slug is either the deal's main link or one of its offline QR placements.
+    let row: Result<Option<(Uuid, String, Option<Uuid>)>, _> = sqlx::query_as(
+        "SELECT deal_id, destination_url, NULL::uuid FROM deal_tracking WHERE slug = $1
+         UNION ALL
+         SELECT p.deal_id, t.destination_url, p.id FROM tracking_placement p JOIN deal_tracking t ON t.deal_id = p.deal_id WHERE p.slug = $1
+         LIMIT 1",
+    )
+    .bind(&s)
+    .fetch_optional(&st.db)
+    .await;
+    let (deal, url, placement) = match row {
         Ok(Some(r)) => r,
         Ok(None) => return (StatusCode::NOT_FOUND, "This link is not active.").into_response(),
         Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
@@ -329,12 +337,30 @@ pub async fn follow(
         }
         !seen
     };
-    let q = if counted {
-        "UPDATE deal_tracking SET clicks = clicks + 1 WHERE deal_id = $1"
-    } else {
-        "UPDATE deal_tracking SET filtered = filtered + 1 WHERE deal_id = $1"
+    let (q, id) = match (placement, counted) {
+        (Some(p), true) => (
+            "UPDATE tracking_placement SET scans = scans + 1 WHERE id = $1",
+            p,
+        ),
+        (Some(p), false) => (
+            "UPDATE tracking_placement SET filtered = filtered + 1 WHERE id = $1",
+            p,
+        ),
+        (None, true) => (
+            "UPDATE deal_tracking SET clicks = clicks + 1 WHERE deal_id = $1",
+            deal,
+        ),
+        (None, false) => (
+            "UPDATE deal_tracking SET filtered = filtered + 1 WHERE deal_id = $1",
+            deal,
+        ),
     };
-    let _ = sqlx::query(q).bind(deal).execute(&st.db).await;
+    let _ = sqlx::query(q).bind(id).execute(&st.db).await;
+    let url = if placement.is_some() {
+        with_qr_tag(&url)
+    } else {
+        url
+    };
     (
         StatusCode::FOUND,
         [
@@ -345,9 +371,99 @@ pub async fn follow(
         .into_response()
 }
 
+/// Tag offline scans so the brand's own analytics can tell them apart.
+pub fn with_qr_tag(url: &str) -> String {
+    let (base, frag) = match url.split_once('#') {
+        Some((b, f)) => (b, format!("#{f}")),
+        None => (url, String::new()),
+    };
+    let sep = if base.contains('?') { '&' } else { '?' };
+    format!("{base}{sep}utm_source=amplivoca&utm_medium=qr{frag}")
+}
+
+pub async fn placements_json(st: &AppState, deal: Uuid) -> AppResult<Vec<Value>> {
+    let rows: Vec<(Uuid, String, String, i64, i64)> =
+        sqlx::query_as("SELECT id, label, slug, scans, filtered FROM tracking_placement WHERE deal_id = $1 ORDER BY created_at")
+            .bind(deal)
+            .fetch_all(&st.db)
+            .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, l, s, n, f)| json!({ "id": id, "label": l, "slug": s, "path": format!("/r/{s}"), "scans": n, "filtered": f }))
+        .collect())
+}
+
+#[derive(Deserialize)]
+pub struct PlacementReq {
+    pub label: String,
+}
+
+/// POST /deals/{id}/placements — the brand adds an offline QR placement (e.g. "Store counter, Ameerpet").
+pub async fn add_placement(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(deal): Path<Uuid>,
+    Json(r): Json<PlacementReq>,
+) -> AppResult<Json<Value>> {
+    let (is_owner, _) = party(&st, &ctx, deal).await?;
+    if !is_owner {
+        return Err(AppError::Forbidden(
+            "Only the brand adds QR placements.".into(),
+        ));
+    }
+    let has: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM deal_tracking WHERE deal_id = $1)")
+            .bind(deal)
+            .fetch_one(&st.db)
+            .await?;
+    if !has {
+        return Err(AppError::Conflict("Create the tracked link first.".into()));
+    }
+    let label = r.label.trim();
+    if !(2..=60).contains(&label.chars().count()) {
+        return Err(AppError::Unprocessable(
+            "Name where the QR code will be (2–60 characters).".into(),
+        ));
+    }
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM tracking_placement WHERE deal_id = $1")
+        .bind(deal)
+        .fetch_one(&st.db)
+        .await?;
+    if n >= 20 {
+        return Err(AppError::Conflict(
+            "Up to 20 QR placements per deal.".into(),
+        ));
+    }
+    sqlx::query("INSERT INTO tracking_placement (id, deal_id, slug, label) VALUES ($1,$2,$3,$4)")
+        .bind(Uuid::now_v7())
+        .bind(deal)
+        .bind(slug())
+        .bind(label)
+        .execute(&st.db)
+        .await
+        .map_err(|e| match AppError::from(e) {
+            AppError::Conflict(_) => {
+                AppError::Conflict("You already have a placement with that name.".into())
+            }
+            o => o,
+        })?;
+    Ok(Json(results_json(&st, deal).await?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn qr_scans_are_tagged() {
+        assert_eq!(
+            with_qr_tag("https://x.in/p"),
+            "https://x.in/p?utm_source=amplivoca&utm_medium=qr"
+        );
+        assert_eq!(
+            with_qr_tag("https://x.in/p?a=1#top"),
+            "https://x.in/p?a=1&utm_source=amplivoca&utm_medium=qr#top"
+        );
+    }
     #[test]
     fn bots_and_previews_are_not_people() {
         assert!(

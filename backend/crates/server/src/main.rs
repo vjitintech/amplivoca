@@ -156,6 +156,7 @@ pub fn router(state: AppState) -> Router {
         .route("/shortlists/{id}/invite", post(routes::shortlists::invite_all))
         .route("/contract-templates", get(routes::shortlists::templates).post(routes::shortlists::create_template))
         .route("/contract-templates/{id}", axum::routing::delete(routes::shortlists::delete_template))
+        .route("/deals/{id}/placements", post(routes::tracking::add_placement))
         // @routes-end
         ;
 

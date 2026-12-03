@@ -5,6 +5,7 @@ import { BarChart3, Copy, Link2 } from "lucide-react";
 import { useToast } from "@/components/providers";
 import { API_BASE, api, ApiError } from "@/lib/api";
 import { Button, Card, inr, Input } from "@/components/ui";
+import { QrPlacements } from "./qr-placements";
 
 /** T25: tracked link + promo code per deal, clicks, recorded sales and cost per result. */
 export function ResultsCard({ dealId, isBrand }: { dealId: string; isBrand: boolean }) {
@@ -55,6 +56,7 @@ export function ResultsCard({ dealId, isBrand }: { dealId: string; isBrand: bool
               <Button size="sm" variant="secondary" onClick={() => rec.mutate()} loading={rec.isPending} disabled={!sale.orders && !sale.revenue}>Record</Button>
             </div>
           )}
+          <QrPlacements dealId={dealId} isBrand={isBrand} placements={r.placements ?? []} />
         </>
       )}
     </Card>
