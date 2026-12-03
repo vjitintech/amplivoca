@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { StudyResults } from "@/components/features/study-results";
 import { use, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, ClipboardList, FileCheck2, MapPin, Target } from "lucide-react";
@@ -30,6 +31,7 @@ export default function CampaignDetail({ params }: { params: Promise<{ id: strin
       )}
       {tab === "overview" && <Overview c={c} role={role} />}
       {tab === "leads" && <Leads c={c} />}
+      {tab === "report" && <StudyResults campaignId={c.id} />}
       {(tab === "participants" || tab === "report") && <CampaignOps c={c} view={tab} />}
     </div>
   );

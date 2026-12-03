@@ -9,6 +9,7 @@ pub mod gst;
 pub mod keywords;
 pub mod ledger;
 pub mod matching;
+pub mod study;
 pub mod tagging;
 pub mod trust;
 pub mod verification;

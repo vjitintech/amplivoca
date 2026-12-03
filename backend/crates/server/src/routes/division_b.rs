@@ -42,6 +42,8 @@ pub struct CampaignReq {
     pub lead_type_required: Option<String>,
     pub starts_on: NaiveDate,
     pub ends_on: NaiveDate,
+    /// T33: optional structured study, e.g. {"type":"brand_lift","brand":"...","exposure_url":"https://..."}.
+    pub study: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -110,6 +112,11 @@ pub async fn create_campaign(
     if !(0..=3000).contains(&fee) {
         p.push("Platform fee must be between 0% and 30%.");
     }
+    if let Some(s) = &r.study {
+        if let Err(e) = domain::study::parse(s) {
+            return Err(AppError::Unprocessable(e));
+        }
+    }
     if !p.is_empty() {
         return Err(AppError::Unprocessable(p.join(" ")));
     }
@@ -148,6 +155,9 @@ pub async fn create_campaign(
     .bind(r.ends_on)
     .execute(&st.db)
     .await?;
+    if let Some(s) = &r.study {
+        crate::routes::studies::attach(&st, id, s).await?;
+    }
     campaign_json(&st, id).await.map(Json)
 }
 
@@ -559,7 +569,10 @@ pub async fn my_tasks(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Jso
         .bind(c.owner_profile)
         .fetch_one(&st.db)
         .await?;
-        items.push(json!({ "campaign_id": c.id, "title": c.title, "kind": c.kind, "objective": c.objective, "task_spec": c.task_spec, "evidence_spec": c.evidence_spec,
+        let study =
+            crate::routes::studies::participant_study(&st, c.id, mine.as_ref().map(|m| m.0))
+                .await?;
+        items.push(json!({ "study": study, "campaign_id": c.id, "title": c.title, "kind": c.kind, "objective": c.objective, "task_spec": c.task_spec, "evidence_spec": c.evidence_spec,
             "incentive": c.incentive_per_participant, "cities": c.cities, "ends_on": c.ends_on, "from": org.unwrap_or(owner),
             "spots_left": (c.target_participants as i64 - taken).max(0), "participation": mine.map(|(pid, s)| json!({ "id": pid, "status": s })) }));
     }
@@ -627,6 +640,7 @@ pub async fn enrol(
             AppError::Conflict(_) => AppError::Conflict("You have already joined this campaign.".into()),
             o => o,
         })?;
+    crate::routes::studies::assign_arm(&mut tx, id, pid).await?;
     tx.commit().await?;
     Ok(Json(
         json!({ "id": pid, "status": status, "flag": if dup_device { Some("device_already_used_in_campaign") } else { None } }),
@@ -670,6 +684,7 @@ pub struct SubmitReq {
     pub what_worked: String,
     pub what_to_improve: String,
     pub evidence: String,
+    pub study_answers: Option<Value>,
 }
 
 pub async fn submit(
@@ -691,6 +706,8 @@ pub async fn submit(
     }
     let (cid, status) = my_participation(&st, &ctx, pid).await?;
     let mut next = participation_next(&status, "submit")?;
+    let study =
+        crate::routes::studies::check_answers(&st.db, cid, r.study_answers.as_ref()).await?;
     let mut tx = st.db.begin().await?;
     let hash = sha256_hex(&r.evidence.trim().to_lowercase());
     let dup: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM participation WHERE campaign_id = $1 AND evidence_hash = $2 AND id <> $3)").bind(cid).bind(&hash).bind(pid).fetch_one(&mut *tx).await?;
@@ -707,7 +724,13 @@ pub async fn submit(
         .bind(Uuid::now_v7())
         .bind(pid)
         .bind(r.rating)
-        .bind(json!({ "what_worked": r.what_worked.trim(), "what_to_improve": r.what_to_improve.trim(), "evidence": r.evidence.trim() }))
+        .bind({
+            let mut a = json!({ "what_worked": r.what_worked.trim(), "what_to_improve": r.what_to_improve.trim(), "evidence": r.evidence.trim() });
+            if let Some(s) = study {
+                a["study"] = Value::Object(s);
+            }
+            a
+        })
         .execute(&mut *tx)
         .await?;
     sqlx::query("UPDATE campaign SET status = 'live' WHERE id = $1 AND status = 'recruiting'")

@@ -130,6 +130,7 @@ pub fn router(state: AppState) -> Router {
         .route("/invoices", get(routes::invoices::list))
         .route("/invoices/{id}", get(routes::invoices::get))
         .route("/reports/money", get(routes::invoices::report))
+        .route("/campaigns/{id}/study", get(routes::studies::results))
         // @routes-end
         ;
 

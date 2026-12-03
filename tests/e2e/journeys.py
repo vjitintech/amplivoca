@@ -665,13 +665,13 @@ def t12_campaign(page, s):
 
 
 # ---------------- T13 ----------------
-def api_recruiting(target=50):
+def api_recruiting(target=50, study=None):
     b = api_business("Vijay Kumar", "Endoxous Learning Pvt Ltd")
     bp = b["pids"]["business"]
     c = api_call(b, "POST", "/campaigns", {"title": "Usability test of our Telugu learning app", "objective": "Find where first-time learners in Telangana get stuck during sign-up and lesson 1.",
         "kind": "app_testing", "cities": ["hyderabad", "warangal"], "task_spec": "Install the app, complete lesson 1, then answer a short survey about the experience.",
         "evidence_spec": "Lesson-complete screenshot", "completion_rule": "Installed, completed lesson 1 and submitted the survey", "target_participants": target,
-        "incentive_per_participant": 20_000, "lead_fee": 1_500_000, "starts_on": datetime.date.today().isoformat(), "ends_on": (datetime.date.today() + datetime.timedelta(days=21)).isoformat()}, bp)
+        "incentive_per_participant": 20_000, "lead_fee": 1_500_000, "starts_on": datetime.date.today().isoformat(), "ends_on": (datetime.date.today() + datetime.timedelta(days=21)).isoformat(), "study": study}, bp)
     api_call(b, "POST", f"/campaigns/{c['id']}/publish", {}, bp)
     lead = api_lead()
     api_call(lead, "POST", f"/campaigns/{c['id']}/applications", {"plan": "Recruit through 3 engineering-college coding clubs; I verify every screenshot.", "proposed_fee": 1_500_000}, lead["pids"]["lead"])
@@ -1326,6 +1326,57 @@ def t32_invoices(page, s):
     expect(page.get_by_role("heading", name="Payouts & earnings")).to_be_visible()
     expect(page.get_by_test_id("invoice-list")).to_contain_text("Payout statement")
     s.snap("Creator: payout statements and an earnings report for their own records")
+
+
+@journey("T33", "Brand lift study: random exposed/control groups, same questions, lift with confidence and cost per verified customer")
+def t33_brand_lift(page, s):
+    study = {"type": "brand_lift", "brand": "Millet Bites", "exposure_url": "https://instagram.com/p/millet-reel", "exposure_note": "Watch Kiran's 30-second reel about Millet Bites."}
+    b, lead, cid = api_recruiting(target=24, study=study)
+    bp, lp = b["pids"]["business"], lead["pids"]["lead"]
+    api_call(b, "POST", f"/campaigns/{cid}/fund-incentives", {}, bp)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/campaigns/new")
+    page.get_by_role("button", name="Continue").click()
+    page.get_by_label("Research study (optional)").select_option("brand_lift")
+    page.get_by_label("Brand or product name").fill("Millet Bites")
+    page.get_by_label("Link to the creator post or ad").fill("https://instagram.com/p/millet-reel")
+    expect(page.get_by_test_id("study-setup")).to_contain_text("two equal groups")
+    s.snap("Brand adds a brand-lift study to a Pulse campaign: brand name and the creator post to test")
+    counts = {True: 0, False: 0}
+    for i in range(22):
+        d = api_participant(f"Tester {i}")
+        pp = d["pids"]["participant"]
+        part = api_call(d, "POST", f"/campaigns/{cid}/participations", {"device_fingerprint": uuid.uuid4().hex}, pp)
+        api_call(d, "POST", f"/participations/{part['id']}/consent", {}, pp)
+        task = next(t for t in api_call(d, "GET", "/tasks", profile=pp)["items"] if t["campaign_id"] == cid)
+        exp = task["study"]["watch_first"] is not None
+        counts[exp] += 1
+        k = counts[exp]
+        ans = {"aware": True, "recall": k <= 8, "favourable": 5 if k <= 9 else 4, "intent": 4 if k <= 7 else 3} if exp else \
+              {"aware": k <= 4, "recall": k <= 1, "favourable": 4 if k <= 5 else 3, "intent": 4 if k <= 2 else 2}
+        api_call(d, "POST", f"/participations/{part['id']}/submit", {"rating": 4, "what_worked": "Quick and simple survey", "what_to_improve": "Show the product price",
+                 "evidence": f"Survey completed {uuid.uuid4().hex[:6]}", "study_answers": ans}, pp)
+        api_call(lead, "POST", f"/participations/{part['id']}/verify", {"approve": True}, lp)
+    ravi = api_participant("Ravi Kumar")
+    ctx2 = page.context.browser.new_context(viewport={"width": 1440, "height": 900})
+    p2 = ctx2.new_page()
+    p2.set_default_timeout(15000)
+    browser_as(p2, ravi, "participant")
+    p2.goto(f"{WEB}/tasks")
+    card = p2.get_by_test_id("tasks")
+    card.get_by_role("button", name="Join this task").first.click()
+    p2.get_by_role("button", name="I agree — start task").click()
+    expect(p2.get_by_test_id("study-questions")).to_contain_text("Have you heard of Millet Bites?")
+    s.page = p2
+    s.snap("Participant answers the same 4 questions; only the exposed group is shown the post first (group names are never shown)")
+    s.page = page
+    ctx2.close()
+    page.goto(f"{WEB}/campaigns/{cid}")
+    page.get_by_role("button", name="report").click()
+    expect(page.get_by_test_id("lift-results")).to_contain_text("Brand lift for Millet Bites")
+    expect(page.get_by_test_id("lift-aware")).to_contain_text("pts")
+    expect(page.get_by_test_id("cost-per-verified")).to_contain_text("₹200")
+    s.snap("Results: lift in awareness, recall, liking and purchase intent, with confidence, plus cost per verified customer")
 
 
 def main():

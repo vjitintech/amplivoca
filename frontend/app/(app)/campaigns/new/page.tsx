@@ -11,6 +11,10 @@ import { Button, Card, cx, Input, MoneyBreakdown, PageHeader, Select, Textarea }
 import { splitList } from "@/components/ui/chips";
 
 const STEPS = ["Goal", "Task & evidence", "People & budget"];
+const STUDY_OPTIONS = [
+  { value: "", label: "None — open feedback only" },
+  { value: "brand_lift", label: "Brand lift — did my creator content change how people see my brand?" },
+];
 const today = () => new Date().toISOString().slice(0, 10);
 const plus = (d: number) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
 
@@ -20,6 +24,8 @@ export default function NewCampaign() {
   const [step, setStep] = useState(0);
   const [f, setF] = useState({ title: "", objective: "", kind: "app_testing", cities: "", task_spec: "", evidence_spec: "", completion_rule: "", target_participants: "100", incentive: "200", lead_fee: "20000", lead_type_required: "", starts_on: today(), ends_on: plus(21) });
   const [budget, setBudget] = useState<any>(null);
+  const [study, setStudy] = useState({ type: "", brand: "", exposure_url: "", exposure_note: "" });
+  const setS = (k: keyof typeof study) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setStudy({ ...study, [k]: e.target.value });
   useEffect(() => {
     const t = setTimeout(() => {
       const qs = new URLSearchParams({ lead_fee: String(Math.round(Number(f.lead_fee || 0) * 100)), incentive: String(Math.round(Number(f.incentive || 0) * 100)), participants: f.target_participants || "1" });
@@ -29,7 +35,7 @@ export default function NewCampaign() {
   }, [f.lead_fee, f.incentive, f.target_participants]);
   const create = useMutation({
     mutationFn: async () => {
-      const c = await api<any>("/campaigns", { body: { ...f, cities: splitList(f.cities), target_participants: Number(f.target_participants), incentive_per_participant: Math.round(Number(f.incentive) * 100), lead_fee: Math.round(Number(f.lead_fee) * 100), lead_type_required: f.lead_type_required || null } });
+      const c = await api<any>("/campaigns", { body: { ...f, cities: splitList(f.cities), target_participants: Number(f.target_participants), incentive_per_participant: Math.round(Number(f.incentive) * 100), lead_fee: Math.round(Number(f.lead_fee) * 100), lead_type_required: f.lead_type_required || null, study: study.type ? study : null } });
       await api(`/campaigns/${c.id}/publish`, { body: {} });
       return c;
     },
@@ -62,6 +68,14 @@ export default function NewCampaign() {
                 <Textarea label="Participant task" name="task_spec" value={f.task_spec} onChange={set("task_spec")} placeholder="Install the app, complete lesson 1, then answer a 6-question survey." />
                 <Textarea label="Evidence of completion" name="evidence_spec" value={f.evidence_spec} onChange={set("evidence_spec")} placeholder="Screenshot of lesson-complete screen + survey answers." />
                 <Textarea label="What counts as a completed participant" name="completion_rule" value={f.completion_rule} onChange={set("completion_rule")} placeholder="Installed, completed lesson 1 and submitted the survey — an install alone does not count." />
+                <Select label="Research study (optional)" name="study_type" value={study.type} onChange={setS("type")} options={STUDY_OPTIONS} />
+                {study.type === "brand_lift" && (
+                  <div className="space-y-3 rounded-xl border border-brand-100 bg-brand-50/40 p-4" data-testid="study-setup">
+                    <p className="text-[12.5px] text-slate-700">Participants are split at random into two equal groups. Only one group watches your creator post first; both answer the same 4 questions about your brand. The difference between the groups is the lift your content caused.</p>
+                    <div className="grid gap-3 sm:grid-cols-2"><Input label="Brand or product name" name="study_brand" value={study.brand} onChange={setS("brand")} placeholder="Millet Bites" /><Input label="Link to the creator post or ad" name="study_url" value={study.exposure_url} onChange={setS("exposure_url")} placeholder="https://instagram.com/p/..." /></div>
+                    <Input label="Instruction before watching (optional)" name="study_note" value={study.exposure_note} onChange={setS("exposure_note")} placeholder="Watch the full 30-second reel." />
+                  </div>
+                )}
                 <p className="rounded-xl bg-amber-50 p-3 text-[13px] text-amber-900">Incentives reward completing the task and honest feedback — never positive ratings or public reviews.</p>
               </>)}
               {step === 2 && (<>

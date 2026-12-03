@@ -15,6 +15,7 @@ pub mod profiles;
 pub mod rehire;
 pub mod reputation;
 pub mod results;
+pub mod studies;
 pub mod tracking;
 pub mod trust;
 pub mod verification;

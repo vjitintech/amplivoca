@@ -7,6 +7,7 @@ import { useToast } from "@/components/providers";
 import { api, ApiError } from "@/lib/api";
 import { deviceFingerprint } from "@/lib/device";
 import { KIND_LABEL } from "@/lib/labels";
+import { StudyQuestions, studyComplete } from "@/components/features/study-questions";
 import { Badge, Button, Card, cx, EmptyState, inr, PageHeader, Skeleton, StatusBadge, Textarea } from "@/components/ui";
 
 export default function Tasks() {
@@ -25,13 +26,14 @@ function TaskCard({ t }: { t: any }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [f, setF] = useState({ rating: 0, what_worked: "", what_to_improve: "", evidence: "" });
+  const [answers, setAnswers] = useState<Record<string, any>>({});
   const p = t.participation;
   const refresh = () => qc.invalidateQueries({ queryKey: ["tasks"] });
   const err = (e: unknown) => toast("err", (e as ApiError).message);
   const join = useMutation({ mutationFn: () => api<any>(`/campaigns/${t.campaign_id}/participations`, { body: { device_fingerprint: deviceFingerprint() } }), onSuccess: (r) => { refresh(); toast(r.flag ? "err" : "ok", r.flag ? "Your entry needs a quick review before you continue." : "You're in! Review the consent to start."); }, onError: err });
   const consent = useMutation({ mutationFn: () => api(`/participations/${p.id}/consent`, { body: {} }), onSuccess: () => { refresh(); toast("ok", "Thanks — you can start the task"); }, onError: err });
   const withdraw = useMutation({ mutationFn: () => api(`/participations/${p.id}/withdraw`, { body: {} }), onSuccess: () => { refresh(); toast("ok", "You've withdrawn from this task"); }, onError: err });
-  const submit = useMutation({ mutationFn: () => api<any>(`/participations/${p.id}/submit`, { body: f }), onSuccess: () => { refresh(); toast("ok", "Submitted — you'll be paid once it's verified"); }, onError: err });
+  const submit = useMutation({ mutationFn: () => api<any>(`/participations/${p.id}/submit`, { body: t.study ? { ...f, study_answers: answers } : f }), onSuccess: () => { refresh(); toast("ok", "Submitted — you'll be paid once it's verified"); }, onError: err });
   const step = !p ? 0 : p.status === "enrolled" ? 1 : p.status === "consented" ? 2 : 3;
   return (
     <Card className="overflow-hidden">
@@ -66,6 +68,7 @@ function TaskCard({ t }: { t: any }) {
             {p?.status === "flagged" && step < 3 && <div className="flex items-center gap-2 text-[14px] text-amber-800"><Lock className="h-4 w-4" />Your entry is being reviewed by the campaign lead.</div>}
             {step === 2 && (
               <div className="space-y-4" data-testid="feedback-form">
+                {t.study && <StudyQuestions study={t.study} value={answers} onChange={setAnswers} />}
                 <div>
                   <div className="mb-1.5 text-[13px] font-medium text-slate-700">Overall experience</div>
                   <div className="flex gap-1">{[1, 2, 3, 4, 5].map((n) => <button key={n} aria-label={`Rate ${n}`} onClick={() => setF({ ...f, rating: n })}><Star className={cx("h-8 w-8 transition", n <= f.rating ? "fill-amber-400 text-amber-400" : "text-slate-300")} /></button>)}</div>
@@ -73,7 +76,7 @@ function TaskCard({ t }: { t: any }) {
                 <Textarea label="What worked well?" name="what_worked" rows={2} value={f.what_worked} onChange={(e) => setF({ ...f, what_worked: e.target.value })} />
                 <Textarea label="What should be improved?" name="what_to_improve" rows={2} value={f.what_to_improve} onChange={(e) => setF({ ...f, what_to_improve: e.target.value })} />
                 <Textarea label="Evidence" name="evidence" rows={2} value={f.evidence} onChange={(e) => setF({ ...f, evidence: e.target.value })} placeholder={t.evidence_spec} />
-                <div className="flex gap-2"><Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!f.rating}>Submit feedback</Button><Button variant="ghost" onClick={() => withdraw.mutate()}>Withdraw</Button></div>
+                <div className="flex gap-2"><Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!f.rating || !studyComplete(t.study, answers)}>Submit feedback</Button><Button variant="ghost" onClick={() => withdraw.mutate()}>Withdraw</Button></div>
               </div>
             )}
             {step === 3 && p.status !== "flagged" && (

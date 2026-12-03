@@ -169,10 +169,10 @@ def make_lead(name="Sunita Reddy", lead_type="group", coverage=("hyderabad", "wa
     return l
 
 
-def recruiting_campaign(target=4, incentive=20_000):
+def recruiting_campaign(target=4, incentive=20_000, **kw):
     """Published campaign with a selected lead, agreed lead terms and a funded incentive pool."""
     b = approved_business()
-    c = b.post("/campaigns", campaign_body(target_participants=target, incentive_per_participant=incentive)).json()
+    c = b.post("/campaigns", campaign_body(target_participants=target, incentive_per_participant=incentive, **kw)).json()
     b.post(f"/campaigns/{c['id']}/publish")
     l = make_lead()
     l.post(f"/campaigns/{c['id']}/applications", {"plan": "Recruit via college clubs and verify each screenshot personally.", "proposed_fee": 1_500_000})
