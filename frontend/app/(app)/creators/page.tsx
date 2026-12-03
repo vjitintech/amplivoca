@@ -7,7 +7,6 @@ import { EmptyState, Input, PageHeader, Select, Skeleton } from "@/components/ui
 import { CreatorCard } from "@/components/features/creator-card";
 
 export default function Creators() {
-  const meta = useQuery({ queryKey: ["meta"], queryFn: () => api<any>("/meta/categories") });
   const [f, setF] = useState({ q: "", category: "", city: "", platform: "", band: "" });
   const [debounced, setDebounced] = useState(f);
   const qs = new URLSearchParams(Object.entries(debounced).filter(([, v]) => v) as [string, string][]).toString();

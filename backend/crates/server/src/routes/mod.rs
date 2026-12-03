@@ -1,3 +1,4 @@
+pub mod brands;
 pub mod dashboard;
 pub mod deal_room;
 pub mod disputes;

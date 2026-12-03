@@ -111,6 +111,12 @@ pub fn router(state: AppState) -> Router {
         .route("/organisations/mine/links/{id}/verify-ready", post(routes::ownership::link_ready))
         .route("/admin/ownership", get(routes::ownership::admin_queue))
         .route("/admin/ownership/{id}/decide", post(routes::ownership::admin_decide))
+        .route("/organisations/mine/profile", axum::routing::put(routes::brands::update_profile))
+        .route("/brands/{id}", get(routes::brands::public_brand))
+        .route("/admin/brands", get(routes::brands::board))
+        .route("/admin/brands/{id}", get(routes::brands::admin_brand))
+        .route("/admin/brands/{id}/items/{item}", axum::routing::put(routes::brands::set_item))
+        .route("/admin/brands/{id}/recheck", post(routes::brands::complete_recheck))
         // @routes-end
         ;
 

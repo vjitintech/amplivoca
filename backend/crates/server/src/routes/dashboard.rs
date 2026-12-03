@@ -83,6 +83,37 @@ pub async fn dashboard(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Js
                         "/deals",
                         to_fund,
                     ),
+                    {
+                        let next: Option<chrono::NaiveDate> = sqlx::query_scalar(
+                            "SELECT next_check_on FROM organisation WHERE owner_profile = $1",
+                        )
+                        .bind(p)
+                        .fetch_optional(&st.db)
+                        .await?
+                        .flatten();
+                        match (
+                            domain::brand_checks::recheck_state(
+                                next,
+                                chrono::Utc::now().date_naive(),
+                            ),
+                            next,
+                        ) {
+                            ("overdue", Some(d)) => action(
+                                format!(
+                                    "Re-verification overdue since {} — new briefs paused",
+                                    d.format("%-d %b %Y")
+                                ),
+                                "/organisation",
+                                1,
+                            ),
+                            ("due_soon", Some(d)) => action(
+                                format!("Re-verification due on {}", d.format("%-d %b %Y")),
+                                "/organisation",
+                                1,
+                            ),
+                            _ => None,
+                        }
+                    },
                     action(
                         format!(
                             "{} to review",

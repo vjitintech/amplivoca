@@ -69,6 +69,7 @@ pub async fn create_campaign(
 ) -> AppResult<Json<Value>> {
     ctx.require(&["business"])?;
     ctx.require_approved()?;
+    crate::routes::brands::require_current(&st, ctx.profile_id).await?;
     let mut p: Vec<&str> = vec![];
     if r.title.trim().len() < 5 {
         p.push("Title must be at least 5 characters.");

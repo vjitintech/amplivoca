@@ -1,4 +1,4 @@
-from conftest import admin, with_role
+from conftest import complete_checklist, admin, with_role
 
 ORG = {"legal_name": "Endoxous International Pvt Ltd", "entity_type": "company", "cin": "U72900TG2020PTC123456",
        "pan": "abcde1234f", "gstin": "36ABCDE1234F1Z5"}
@@ -47,6 +47,7 @@ def test_admin_approves_and_profile_becomes_approved():
     a = admin()
     case = find_case(a, b.profile)
     assert case["organisation"]["legal_name"] == ORG["legal_name"]
+    complete_checklist(b.profile)  # T23: checklist must be reviewed first
     r = a.post(f"/admin/verifications/{case['id']}/decide", {"decision": "approve"})
     assert r.status_code == 200 and r.json()["status"] == "approved"
     assert b.get("/me/active").json()["verification_status"] == "approved"

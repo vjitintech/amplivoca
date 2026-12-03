@@ -237,6 +237,9 @@ def t04_kyb(page, s):
     s.snap("Business sees the reviewer's reason and can resubmit")
     page.get_by_role("button", name="Update and resubmit").click()
     expect(page.get_by_test_id("verification-status")).to_contain_text("In review")
+    a = admin_sess()
+    row = next(x for x in api_call(a, "GET", "/admin/brands", profile=a["pid"])["items"] if x["name"] == org)
+    api_checklist(row["profile_id"])  # T23: reviewer ticks the document checklist first
     ap.reload()
     ap.get_by_test_id("queue").locator("div.p-5", has_text=org).first.get_by_role("button", name="Approve").click()
     expect(ap.get_by_role("status").first).to_contain_text("Approved")
@@ -274,7 +277,17 @@ def admin_sess():
     return _ADMIN_TOKEN
 
 
+def api_checklist(pid):
+    a = admin_sess()
+    row = next((x for x in api_call(a, "GET", "/admin/brands", profile=a["pid"])["items"] if x["profile_id"] == pid), None)
+    if row:
+        for it in api_call(a, "GET", f"/admin/brands/{row['org_id']}", profile=a["pid"])["checklist"]:
+            api_call(a, "PUT", f"/admin/brands/{row['org_id']}/items/{it['item']}", {"status": "verified"}, a["pid"])
+    return row
+
+
 def api_approve(pid):
+    api_checklist(pid)
     a = admin_sess()
     items = api_call(a, "GET", "/admin/verifications?status=pending", profile=a["pid"])["items"]
     case = next(c for c in items if c["profile_id"] == pid)
@@ -1050,6 +1063,77 @@ def t22_ownership(page, s):
     page.goto(f"{WEB}/organisation")
     expect(page.get_by_test_id("brand-links")).to_contain_text("Code not found")
     expect(page.get_by_role("button", name="Try again with a new code")).to_be_visible()
+
+
+# ---------------- T23 ----------------
+@journey("T23", "Home page explains verification; admin ticks the document checklist; creators see 'What we verified'; 4-monthly re-check")
+def t23_brand_verification(page, s):
+    import subprocess
+    page.goto(WEB)
+    page.locator("#how-we-verify").scroll_into_view_if_needed()
+    expect(page.get_by_test_id("how-we-verify")).to_contain_text("re-checked every 4 months")
+    page.wait_for_timeout(700)
+    s.snap("Home page: how we verify every brand, re-checked every 4 months")
+    tag = uuid.uuid4().hex[:4].upper()
+    org = f"Millet Bites {tag} Foods Pvt Ltd"
+    b = api_user(f"Neha {tag}", ["business"])
+    api_call(b, "POST", "/organisations", {"legal_name": org, "entity_type": "company", "brand_kind": "startup", "cin": "U72900TG2020PTC123456", "pan": "ABCDE1234F", "gstin": "36ABCDE1234F1Z5"}, b["pids"]["business"])
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/organisation")
+    f = page.get_by_test_id("brand-profile-form")
+    f.get_by_label("About your products or services").fill("We bake millet snacks for students and office-goers, sold in 40 Hyderabad stores and online.")
+    f.get_by_label("Website").fill("https://milletbites.example")
+    f.get_by_label("Contact email").fill("milletbites.foods@gmail.com")
+    f.get_by_label("City").fill("Hyderabad")
+    f.get_by_label("Year founded").fill("2022")
+    f.get_by_role("button", name="Save brand profile").click()
+    expect(page.get_by_text("Brand profile saved")).to_be_visible()
+    s.snap("Brand fills its public profile — a Gmail contact email is fine")
+    a = dict(admin_sess())
+    a["pids"] = {"admin": a["pid"]}
+    browser_as(page, a, "admin")
+    page.goto(f"{WEB}/admin/brands")
+    page.get_by_test_id("stage-tabs").get_by_role("button", name=re.compile("Submitted")).click()
+    row = page.get_by_test_id("brand-row").filter(has_text=org)
+    expect(row).to_contain_text("0/10 checked")
+    s.snap("Admin board: brands by stage with checklist progress")
+    row.click()
+    expect(page.get_by_test_id("checklist")).to_contain_text("Incorporation")
+    for item in ["incorporation", "pan", "gst"]:
+        page.get_by_test_id(f"item-{item}").get_by_role("button", name="Verified").click()
+        page.wait_for_timeout(250)
+    page.get_by_test_id("item-dpiit").get_by_role("button", name="N/A").click()
+    expect(page.get_by_test_id("decision")).to_contain_text("not yet reviewed")
+    s.snap("Reviewer works through the document checklist; approval waits until every item is reviewed")
+    row_api = next(x for x in api_call(a, "GET", "/admin/brands", profile=a["pid"])["items"] if x["name"] == org)
+    for it in api_call(a, "GET", f"/admin/brands/{row_api['org_id']}", profile=a["pid"])["checklist"]:
+        if it["status"] == "pending":
+            api_call(a, "PUT", f"/admin/brands/{row_api['org_id']}/items/{it['item']}", {"status": "verified" if it["item"] != "udyam" else "not_provided"}, a["pid"])
+    page.reload()
+    page.get_by_test_id("decision").get_by_role("button", name="Approve").click()
+    expect(page.get_by_text("Decision recorded")).to_be_visible()
+    expect(page.get_by_test_id("decision")).to_contain_text("next check")
+    s.snap("Approved: verified today, next check in 4 months")
+    seed_creators()
+    kiran = SEEDED["list"][0]
+    brief = api_brief(b, title=f"Millet snack reels {tag}")
+    api_call(b, "POST", f"/briefs/{brief['id']}/invitations", {"creator_profile": kiran["pids"]["creator"], "message": "Hi Kiran"}, b["pids"]["business"])
+    browser_as(page, kiran, "creator")
+    page.goto(f"{WEB}/invitations")
+    page.get_by_test_id("invite-from").filter(has_text=re.compile(org, re.I)).first.click()
+    box = page.get_by_test_id("what-we-verified")
+    expect(box).to_contain_text("GST registration")
+    expect(box).to_contain_text("Authorised person")
+    expect(box).not_to_contain_text("Bank account")
+    expect(box).not_to_contain_text("Udyam")
+    expect(page.get_by_test_id("recheck-dates")).to_contain_text("re-checked every 4 months")
+    s.snap("Creator checks the brand: 'What we verified' with dates; private items and numbers hidden")
+    subprocess.run(["psql", "-h", "localhost", "-U", "postgres", "-d", "ubgm_test", "-qc",
+                    f"UPDATE organisation SET next_check_on = current_date - 1 WHERE id = '{row_api['org_id']}'"], check=True)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/dashboard")
+    expect(page.get_by_text(re.compile("Re-verification overdue"))).to_be_visible()
+    s.snap("Overdue re-check: the brand is told new briefs are paused until it's done")
 
 
 def main():

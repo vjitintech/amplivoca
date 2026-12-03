@@ -97,6 +97,7 @@ pub async fn register_org(
     )
     .await?;
     tx.commit().await?;
+    crate::routes::brands::ensure_items(&st.db, org_id).await?;
     my_org(State(st), ctx).await
 }
 
@@ -163,6 +164,7 @@ pub async fn my_org(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Json<
     Ok(Json(json!({
         "organisation": org.map(|(id, n, t, c, p, g, u, d, k, logo)| json!({ "logo_url": crate::routes::media::url(logo), "id": id, "legal_name": n, "entity_type": t, "cin": c, "pan": p, "gstin": g, "udyam": u, "dpiit": d, "brand_kind": k })),
         "verification": case.map(|(s, r)| json!({ "status": s, "reason": r })),
+        "brand_profile": brand_profile(&st, ctx.profile_id).await?,
         "profile_status": ctx.verification,
     })))
 }
@@ -266,6 +268,22 @@ pub async fn decide_case(
         }
     };
     let mut tx = st.db.begin().await?;
+    if matches!(d, Decision::Approve) {
+        // T23: a brand is approved only after every checklist item has been reviewed.
+        let open_items: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM verification_case vc JOIN organisation o ON o.owner_profile = vc.profile_id
+               JOIN verification_item i ON i.org_id = o.id
+              WHERE vc.id = $1 AND vc.check_type = 'kyb' AND i.status = 'pending'",
+        )
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if open_items > 0 {
+            return Err(AppError::Unprocessable(format!(
+                "Review every checklist item before approving ({open_items} still pending)."
+            )));
+        }
+    }
     let (pid, status): (Uuid, String) =
         sqlx::query_as("SELECT profile_id, status FROM verification_case WHERE id = $1 FOR UPDATE")
             .bind(id)
@@ -294,6 +312,9 @@ pub async fn decide_case(
         .bind(next.as_str())
         .execute(&mut *tx)
         .await?;
+    if next.as_str() == "approved" {
+        crate::routes::brands::on_approved(&mut tx, pid).await?;
+    }
     audit::record(
         &mut tx,
         Some(ctx.account_id),
@@ -377,4 +398,16 @@ pub async fn verify_audit(State(st): State<AppState>, ctx: AuthCtx) -> AppResult
     Ok(Json(
         json!({ "valid": true, "events": rows.len(), "head": prev }),
     ))
+}
+
+async fn brand_profile(st: &AppState, profile: Uuid) -> AppResult<Value> {
+    #[allow(clippy::type_complexity)]
+    let r: Option<(String, Option<String>, Option<String>, Option<i32>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<chrono::NaiveDate>)> = sqlx::query_as(
+        "SELECT about, website, city, founded_year, contact_email, verified_at, next_check_on FROM organisation WHERE owner_profile = $1",
+    )
+    .bind(profile)
+    .fetch_optional(&st.db)
+    .await?;
+    Ok(r.map(|(a, w, c, f, e, v, n)| json!({ "about": a, "website": w, "city": c, "founded_year": f, "contact_email": e, "verified_at": v,
+        "next_check_on": n, "recheck": domain::brand_checks::recheck_state(n, chrono::Utc::now().date_naive()) })).unwrap_or(Value::Null))
 }

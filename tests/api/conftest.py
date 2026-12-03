@@ -74,7 +74,18 @@ def anon():
 ORG = {"legal_name": "Acme Learning Pvt Ltd", "entity_type": "company", "cin": "U72900TG2020PTC123456", "pan": "ABCDE1234F"}
 
 
+def complete_checklist(profile_id, status="verified"):
+    """T23: brands are approved only after every checklist item is reviewed."""
+    a = admin()
+    row = next((x for x in a.get("/admin/brands").json()["items"] if x["profile_id"] == profile_id), None)
+    if row:
+        for it in a.get(f"/admin/brands/{row['org_id']}").json()["checklist"]:
+            assert a.put(f"/admin/brands/{row['org_id']}/items/{it['item']}", {"status": status}).status_code == 200
+    return row
+
+
 def approve_profile(profile_id):
+    complete_checklist(profile_id)
     a = admin()
     items = a.get("/admin/verifications?status=pending").json()["items"]
     case = next(c for c in items if c["profile_id"] == profile_id)

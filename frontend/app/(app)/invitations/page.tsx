@@ -1,4 +1,5 @@
 "use client";
+import { Avatar } from "@/components/features/avatar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,7 +32,7 @@ export default function Invitations() {
               <Card className="p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <div className="text-[12.5px] font-semibold uppercase tracking-wider text-brand-700">{i.from}</div>
+                    <Link href={`/brands/${i.from_profile}`} className="flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-wider text-brand-700 hover:underline" data-testid="invite-from"><Avatar name={i.from} url={i.from_logo} className="h-6 w-6 text-[11px]" rounded="rounded-lg" />{i.from}<span className="normal-case tracking-normal text-muted">· view brand</span></Link>
                     <h3 className="mt-1 font-display text-[19px] font-semibold">{i.brief.title}</h3>
                     <p className="mt-1 text-[14px] text-slate-600">{i.brief.objective}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">{(i.brief.keywords?.length ? i.brief.keywords.slice(0, 4) : [i.brief.category]).map((k: string) => <Badge key={k} tone="brand">{k}</Badge>)}{i.brief.platforms.map((p: string) => <Badge key={p} className="capitalize">{p}</Badge>)}<span className="text-[13px] font-medium tabular text-slate-700">{inr(i.brief.budget_min)} – {inr(i.brief.budget_max)}</span></div>

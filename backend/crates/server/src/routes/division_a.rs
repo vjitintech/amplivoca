@@ -55,6 +55,7 @@ pub async fn create_brief(
 ) -> AppResult<Json<Value>> {
     ctx.require(&["business"])?;
     ctx.require_approved()?;
+    crate::routes::brands::require_current(&st, ctx.profile_id).await?;
     let mut problems = vec![];
     if r.title.trim().len() < 5 {
         problems.push("Title must be at least 5 characters.");
@@ -430,9 +431,9 @@ pub async fn invite(
 
 pub async fn my_invitations(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Json<Value>> {
     ctx.require(&["creator"])?;
-    let rows: Vec<(Uuid, String, String, chrono::DateTime<chrono::Utc>, Uuid, String, String, String, Vec<String>, i64, i64, Option<String>, String, Option<Uuid>, Vec<String>)> = sqlx::query_as(
+    let rows: Vec<(Uuid, String, String, chrono::DateTime<chrono::Utc>, Uuid, String, String, String, Vec<String>, i64, i64, Option<String>, String, Option<Uuid>, Vec<String>, serde_json::Value)> = sqlx::query_as(
         "SELECT i.id, i.status, i.message, i.created_at, b.id, b.title, b.objective, b.category, b.platforms, b.budget_min, b.budget_max,
-                o.legal_name, a.display_name, d.id, b.keywords
+                o.legal_name, a.display_name, d.id, b.keywords, json_build_object('profile', b.owner_profile, 'logo', o.logo_media)
          FROM invitation i JOIN brief b ON b.id = i.brief_id
          JOIN role_profile rp ON rp.id = b.owner_profile JOIN account a ON a.id = rp.account_id
          LEFT JOIN organisation o ON o.owner_profile = b.owner_profile
@@ -443,10 +444,10 @@ pub async fn my_invitations(State(st): State<AppState>, ctx: AuthCtx) -> AppResu
     .fetch_all(&st.db)
     .await?;
     Ok(Json(
-        json!({ "items": rows.into_iter().map(|(id, status, msg, at, bid, title, obj, cat, plats, bmin, bmax, org, owner, deal, kws)| json!({
+        json!({ "items": rows.into_iter().map(|(id, status, msg, at, bid, title, obj, cat, plats, bmin, bmax, org, owner, deal, kws, brand)| json!({
         "id": id, "status": status, "message": msg, "created_at": at, "deal_id": deal,
         "brief": { "id": bid, "title": title, "objective": obj, "category": cat, "keywords": kws, "platforms": plats, "budget_min": bmin, "budget_max": bmax },
-        "from": org.unwrap_or(owner)
+        "from": org.unwrap_or(owner), "from_profile": brand["profile"], "from_logo": brand["logo"].as_str().map(|l| format!("/media/{l}"))
     })).collect::<Vec<_>>() }),
     ))
 }

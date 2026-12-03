@@ -40,6 +40,7 @@ const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }
   admin: [
     { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
     { href: "/admin", label: "Verification", icon: <Shield /> },
+    { href: "/admin/brands", label: "Brand checks", icon: <Briefcase /> },
     { href: "/admin/ownership", label: "Link checks", icon: <BadgeCheck /> },
     { href: "/admin/disputes", label: "Disputes", icon: <Sparkles /> },
     { href: "/admin/ledger", label: "Ledger", icon: <BarChart3 /> },

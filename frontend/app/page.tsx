@@ -171,6 +171,31 @@ export default function Landing() {
         </motion.div>
       </section>
 
+      <section id="how-we-verify" className="mx-auto max-w-6xl px-5 py-16" data-testid="how-we-verify">
+        <motion.div {...fade}>
+          <div className="mx-auto max-w-3xl text-center">
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-[13px] font-semibold text-emerald-800 ring-1 ring-emerald-200"><ClipboardCheck className="h-4 w-4" /> How we verify</div>
+            <h2 className="mt-4 font-display text-[32px] font-bold leading-tight">Every brand is reviewed by our team before it can post a brief — and re-checked every 4 months.</h2>
+            <p className="mt-3 text-[16px] text-slate-600">Each brand profile shows exactly what we verified and when, so creators can decide for themselves. Documents and numbers stay private.</p>
+          </div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["Registration", "Incorporation, partnership deed, trust/society or foreign registration — whichever fits the business."],
+              ["Tax and MSME", "PAN, GST status on the public GST portal, Udyam/MSME and DPIIT recognition where claimed."],
+              ["Licences", "Licences the product needs — for example FSSAI for food or a trade licence."],
+              ["Online presence", "Website, LinkedIn and social pages, each proven with a code the brand places on it."],
+              ["Authorised person", "Photo ID of the person acting for the brand, plus an authorisation letter."],
+              ["Bank account", "An account in the brand's own name. Never shown publicly."],
+              ["Contact email", "Any working email — many small businesses use Gmail, and that's fine."],
+              ["Every 4 months", "Brands are re-checked every 4 months. If a re-check is overdue, new briefs pause until it's done."],
+            ].map(([t, d]) => (
+              <Card key={t} className="p-5"><BadgeCheck className="h-5 w-5 text-emerald-600" /><div className="mt-2 font-display text-[16px] font-semibold">{t}</div><p className="mt-1 text-[13.5px] leading-6 text-slate-600">{d}</p></Card>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-[13px] text-muted">Creators prove they own each social account the same way, with a code in their bio or a pinned post. Verification lowers risk; it can&apos;t guarantee outcomes, so every payment is also held safely until work is approved.</p>
+        </motion.div>
+      </section>
+
       <footer className="border-t border-line/70 py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 text-[13px] text-muted md:flex-row">
           <Logo />

@@ -7,3 +7,4 @@ version.workspace = true
 shared-kernel = { path = "../shared-kernel" }
 serde.workspace = true
 thiserror.workspace = true
+chrono.workspace = true

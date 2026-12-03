@@ -2,10 +2,11 @@
 import { useEffect, useState } from "react";
 import { ImageUpload } from "@/components/features/image-upload";
 import { BrandLinks } from "@/components/features/brand-links";
+import { BrandProfileForm } from "@/components/features/brand-profile-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Building2, CheckCircle2, Clock, Lock } from "lucide-react";
-import { useToast } from "@/components/providers";
-import { api, ApiError } from "@/lib/api";
+import { useToast, useSession } from "@/components/providers";
+import { api, ApiError, activeProfile } from "@/lib/api";
 import { Button, Card, Input, PageHeader, Select, Skeleton, StatusBadge } from "@/components/ui";
 
 const TYPES = [
@@ -29,6 +30,7 @@ const KINDS = [
 export default function OrganisationPage() {
   const qc = useQueryClient();
   const toast = useToast();
+  const { session } = useSession();
   const q = useQuery({ queryKey: ["org"], queryFn: () => api<any>("/organisations/mine") });
   const [f, setF] = useState({ legal_name: "", entity_type: "company", cin: "", pan: "", gstin: "", udyam: "", dpiit: "", brand_kind: "company" });
   useEffect(() => {
@@ -73,6 +75,12 @@ export default function OrganisationPage() {
             {!v && <p className="flex gap-2.5 text-muted"><Building2 className="h-5 w-5 shrink-0 text-brand-500" /> Submit your organisation details to start verification.</p>}
             {v?.status === "pending" && <p className="flex gap-2.5"><Clock className="h-5 w-5 shrink-0 text-amber-600" /> In review. Most reviews finish within one working day.</p>}
             {v?.status === "approved" && <p className="flex gap-2.5"><CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" /> Verified. You can publish briefs and campaigns.</p>}
+            {v?.status === "approved" && q.data?.brand_profile?.next_check_on && (
+              <div className={`rounded-xl p-3.5 text-[13.5px] ${q.data.brand_profile.recheck === "overdue" ? "bg-red-50 text-red-900" : q.data.brand_profile.recheck === "due_soon" ? "bg-amber-50 text-amber-900" : "bg-canvas text-slate-700"}`} data-testid="recheck-info">
+                Verified on {new Date(q.data.brand_profile.verified_at).toLocaleDateString("en-IN", { dateStyle: "medium" })} · next check {new Date(q.data.brand_profile.next_check_on).toLocaleDateString("en-IN", { dateStyle: "medium" })}.
+                <span className="mt-1 block text-[12.5px] opacity-80">We re-check every brand every 4 months. {q.data.brand_profile.recheck === "overdue" ? "New briefs are paused until the re-check is done." : "Keep your documents current to avoid a pause."}</span>
+              </div>
+            )}
             {(v?.status === "needs_info" || v?.status === "rejected") && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-900">
                 <div className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4" /> {v.status === "rejected" ? "Not approved" : "More information needed"}</div>
@@ -83,7 +91,7 @@ export default function OrganisationPage() {
           </div>
         </Card>
       </div>
-      {q.data?.organisation && <div className="mt-6"><BrandLinks /></div>}
+      {q.data?.organisation && <div className="mt-6 grid gap-6 lg:grid-cols-2"><BrandProfileForm profileId={activeProfile(session)?.id ?? ""} initial={q.data.brand_profile} /><BrandLinks /></div>}
     </div>
   );
 }
