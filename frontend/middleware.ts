@@ -15,8 +15,10 @@ export async function middleware(req: NextRequest) {
   const code = process.env.STAGING_PASSCODE;
   if (!code) return NextResponse.next();
   if (req.cookies.get("av_access")?.value === (await sha256(`amplivoca:${code}`))) return NextResponse.next();
+  // Middleware redirects must be absolute; nextUrl already reflects the public host the browser used.
+  const next = req.nextUrl.pathname + req.nextUrl.search;
   const url = req.nextUrl.clone();
   url.pathname = "/access";
-  url.searchParams.set("next", req.nextUrl.pathname);
+  url.search = `?next=${encodeURIComponent(next)}`;
   return NextResponse.redirect(url);
 }
