@@ -15,7 +15,7 @@ const OTP_TTL_MIN: i64 = 5;
 const OTP_MAX_ATTEMPTS: i32 = 5;
 const OTP_MAX_REQUESTS_PER_10_MIN: i64 = 3;
 
-fn normalise_phone(raw: &str) -> AppResult<String> {
+pub fn normalise_phone(raw: &str) -> AppResult<String> {
     let digits: String = raw.chars().filter(|c| c.is_ascii_digit()).collect();
     let e164 = match digits.len() {
         10 => format!("+91{digits}"),
@@ -219,9 +219,23 @@ pub async fn me_json(st: &AppState, account: Uuid) -> AppResult<Value> {
     .bind(account)
     .fetch_all(&st.db)
     .await?;
+    // T43: brands this person works for as a teammate appear as extra profiles to switch into.
+    let teams: Vec<(Uuid, String, String, String, String)> = sqlx::query_as(
+        "SELECT rp.id, rp.role, rp.verification_status, tm.role, COALESCE(o.legal_name, a.display_name)
+         FROM team_member tm JOIN role_profile rp ON rp.id = tm.org_profile JOIN account a ON a.id = rp.account_id
+         LEFT JOIN organisation o ON o.owner_profile = rp.id WHERE tm.account_id = $1 AND tm.status = 'active' ORDER BY tm.accepted_at",
+    )
+    .bind(account)
+    .fetch_all(&st.db)
+    .await?;
+    let mut list: Vec<Value> = profiles
+        .into_iter()
+        .map(|(id, role, v)| json!({"id": id, "role": role, "verification_status": v}))
+        .collect();
+    list.extend(teams.into_iter().map(|(id, role, v, t, org)| json!({"id": id, "role": role, "verification_status": v, "team_role": t, "org_name": org})));
     Ok(json!({
         "account": { "id": account, "phone": phone, "display_name": name, "avatar_url": crate::routes::media::url(avatar) },
-        "profiles": profiles.into_iter().map(|(id, role, v)| json!({"id": id, "role": role, "verification_status": v})).collect::<Vec<_>>()
+        "profiles": list
     }))
 }
 

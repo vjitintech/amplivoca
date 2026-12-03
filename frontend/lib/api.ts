@@ -6,7 +6,7 @@ export type Session = {
   access_token: string;
   refresh_token: string;
   account: { id: string; phone: string; display_name: string; avatar_url?: string | null };
-  profiles: { id: string; role: string; verification_status: string }[];
+  profiles: { id: string; role: string; verification_status: string; team_role?: string; org_name?: string }[];
   active_profile?: string;
 };
 

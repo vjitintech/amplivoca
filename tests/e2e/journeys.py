@@ -1650,6 +1650,41 @@ def t42_index(page, s):
     s.snap("Brand compares its own cost per order, click and verified customer with the index")
 
 
+@journey("T43", "Team accounts: owner invites a manager by phone; the manager joins, switches into the brand, and can't move money")
+def t43_team(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/team")
+    mate = "9" + str(uuid.uuid4().int)[:9]
+    form = page.get_by_test_id("team-invite-form")
+    form.get_by_label("Mobile number").fill(mate)
+    form.get_by_label("Role").select_option("manager")
+    form.get_by_role("button", name="Send invite").click()
+    expect(page.get_by_test_id("team-member")).to_contain_text("Waiting to accept")
+    s.snap("Owner invites a teammate (or agency) by phone as a Manager; roles explained alongside")
+    ctx2 = page.context.browser.new_context(viewport={"width": 1440, "height": 900})
+    p2 = ctx2.new_page()
+    p2.set_default_timeout(15000)
+    ui_login(p2, mate, "Priya Agency")
+    expect(p2.get_by_test_id("team-invites")).to_contain_text("invited you to their team")
+    s.page = p2
+    s.snap("The teammate signs in with their own number and sees the invitation")
+    p2.get_by_role("button", name="Join team").click()
+    expect(p2.get_by_text("Joined")).to_be_visible()
+    me = p2.evaluate("() => JSON.parse(localStorage.getItem('ubgm.session'))")
+    team = next(x for x in me["profiles"] if x.get("team_role") == "manager")
+    me["active_profile"] = team["id"]
+    p2.evaluate("s => localStorage.setItem('ubgm.session', JSON.stringify(s))", me)
+    p2.goto(f"{WEB}/deals/{deal}")
+    expect(p2.get_by_test_id("role-switcher")).to_contain_text("manager")
+    p2.get_by_test_id("milestone").get_by_role("button", name="Fund milestone").click()
+    p2.get_by_test_id("milestone").get_by_role("button", name=re.compile("^Pay ₹")).click()
+    expect(p2.get_by_text("Your team role (manager) can't do this")).to_be_visible()
+    s.snap("Manager works inside the brand's Deal Room but can't move money — only the owner or an admin can")
+    s.page = page
+    ctx2.close()
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

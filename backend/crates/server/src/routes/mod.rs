@@ -23,6 +23,7 @@ pub mod reputation;
 pub mod results;
 pub mod shortlists;
 pub mod studies;
+pub mod team;
 pub mod tracking;
 pub mod trust;
 pub mod verification;

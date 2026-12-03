@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/features/avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Receipt, TrendingUp, Bookmark, FileSignature, Repeat, Wallet as WalletIcon, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
+import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Receipt, Users2, TrendingUp, Bookmark, FileSignature, Repeat, Wallet as WalletIcon, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { NotificationBell } from "@/components/features/notification-bell";
 import { useSession } from "@/components/providers";
@@ -27,6 +27,7 @@ const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }
     { href: "/invoices", label: "Invoices", icon: <Receipt /> },
     { href: "/templates", label: "Templates", icon: <FileSignature /> },
     { href: "/organisation", label: "Organisation", icon: <Briefcase /> },
+    { href: "/team", label: "Team", icon: <Users2 /> },
   ],
   creator: [
     { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
@@ -99,7 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Avatar name={session.account.display_name} url={session.account.avatar_url} className="h-9 w-9 text-[14px]" rounded="rounded-xl" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] font-semibold">{session.account.display_name}</span>
-              <span className="block text-[12px] text-muted">{ROLE_LABEL[role] ?? "No role yet"}</span>
+              <span className="block truncate text-[12px] text-muted">{active?.team_role ? `${active.org_name} · ${active.team_role}` : ROLE_LABEL[role] ?? "No role yet"}</span>
             </span>
             <ChevronDown className="h-4 w-4 text-muted" />
           </button>
@@ -107,7 +108,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="absolute left-0 right-0 z-20 mt-2 rounded-2xl border border-line bg-white p-1.5 shadow-[var(--shadow-lift)] animate-rise">
               {session.profiles.map((p) => (
                 <button key={p.id} onClick={() => switchTo(p.id)} className={cx("flex w-full items-center justify-between rounded-xl px-3 py-2 text-[14px] hover:bg-canvas", p.id === active?.id && "bg-brand-50")}>
-                  <span>{ROLE_LABEL[p.role]}</span>
+                  <span>{p.team_role ? `${p.org_name} (${p.team_role})` : ROLE_LABEL[p.role]}</span>
                   <StatusBadge status={p.verification_status} />
                 </button>
               ))}
@@ -140,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="border-b border-line bg-white p-3 lg:hidden animate-rise" data-testid="mobile-roles">
             {session.profiles.map((p) => (
               <button key={p.id} onClick={() => switchTo(p.id)} className={cx("flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-[14px]", p.id === active?.id && "bg-brand-50")}>
-                <span>{ROLE_LABEL[p.role]}</span>
+                <span>{p.team_role ? `${p.org_name} (${p.team_role})` : ROLE_LABEL[p.role]}</span>
                 <StatusBadge status={p.verification_status} />
               </button>
             ))}

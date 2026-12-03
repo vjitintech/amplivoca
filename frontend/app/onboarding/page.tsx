@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { TeamInvites } from "@/components/features/team-invites";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Building2, Check, ClipboardCheck, Megaphone, Users } from "lucide-react";
@@ -51,6 +52,7 @@ export default function Onboarding() {
           <h1 className="font-display text-[34px] font-bold leading-tight">How will you use Amplivoca?</h1>
           <p className="mt-2 text-[16px] text-muted">Pick one or more. One account can hold several roles — switch any time.</p>
         </motion.div>
+        <div className="mt-6"><TeamInvites /></div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {ROLES.map((r, i) => {
             const has = existing.has(r.role);

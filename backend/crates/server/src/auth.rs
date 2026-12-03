@@ -50,6 +50,33 @@ pub struct AuthCtx {
     pub profile_id: Uuid,
     pub role: String,
     pub verification: String,
+    /// T43: set when acting for a brand as a teammate (admin, manager or viewer); `None` for the owner.
+    pub team_role: Option<String>,
+}
+
+/// What a teammate may do. Viewers only read; managers run campaigns and deals but cannot move money,
+/// change the organisation or manage the team. Admins can do everything the owner can.
+pub fn team_allows(team_role: &str, method: &axum::http::Method, path: &str) -> bool {
+    let read = matches!(
+        *method,
+        axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
+    );
+    let inbox = path.contains("/notifications");
+    match team_role {
+        "admin" => true,
+        "viewer" => read || inbox,
+        "manager" => {
+            read || inbox
+                || !(path.ends_with("/fund")
+                    || path.ends_with("/approve")
+                    || path.ends_with("/fund-incentives")
+                    || path.contains("/wallet")
+                    || path.contains("/team")
+                    || path.contains("/organisations")
+                    || path.contains("/media/logo"))
+        }
+        _ => false,
+    }
 }
 
 impl AuthCtx {
@@ -119,16 +146,28 @@ impl FromRequestParts<AppState> for AuthCtx {
             .ok_or_else(|| {
                 AppError::BadRequest("Choose an active role (x-role-profile header).".into())
             })?;
-        let row: Option<(String, String)> = sqlx::query_as(
-            "SELECT role, verification_status FROM role_profile WHERE id = $1 AND account_id = $2",
+        // Your own profile, or a brand you are an active teammate of.
+        let row: Option<(String, String, Option<String>)> = sqlx::query_as(
+            "SELECT rp.role, rp.verification_status,
+                    CASE WHEN rp.account_id = $2 THEN NULL ELSE
+                      (SELECT tm.role FROM team_member tm WHERE tm.org_profile = rp.id AND tm.account_id = $2 AND tm.status = 'active') END
+             FROM role_profile rp WHERE rp.id = $1 AND (rp.account_id = $2 OR EXISTS
+               (SELECT 1 FROM team_member tm WHERE tm.org_profile = rp.id AND tm.account_id = $2 AND tm.status = 'active'))",
         )
         .bind(pid)
         .bind(a.account_id)
         .fetch_optional(&st.db)
         .await?;
-        let (role, verification) = row.ok_or_else(|| {
+        let (role, verification, team_role) = row.ok_or_else(|| {
             AppError::Forbidden("That role profile does not belong to you.".into())
         })?;
+        if let Some(t) = &team_role {
+            if !team_allows(t, &parts.method, parts.uri.path()) {
+                return Err(AppError::Forbidden(format!(
+                    "Your team role ({t}) can't do this. Ask the brand's owner or an admin."
+                )));
+            }
+        }
         if verification == "suspended" {
             return Err(AppError::Forbidden("This profile is suspended.".into()));
         }
@@ -137,6 +176,36 @@ impl FromRequestParts<AppState> for AuthCtx {
             profile_id: pid,
             role,
             verification,
+            team_role,
         })
+    }
+}
+
+#[cfg(test)]
+mod team_tests {
+    use super::team_allows;
+    use axum::http::Method;
+
+    #[test]
+    fn team_roles() {
+        assert!(team_allows("viewer", &Method::GET, "/deals/x"));
+        assert!(!team_allows("viewer", &Method::POST, "/deals/x/offers"));
+        assert!(team_allows(
+            "viewer",
+            &Method::POST,
+            "/notifications/read-all"
+        ));
+        assert!(team_allows("manager", &Method::POST, "/deals/x/offers"));
+        assert!(team_allows("manager", &Method::POST, "/drafts/x/review"));
+        assert!(!team_allows("manager", &Method::POST, "/milestones/x/fund"));
+        assert!(!team_allows(
+            "manager",
+            &Method::POST,
+            "/milestones/x/approve"
+        ));
+        assert!(!team_allows("manager", &Method::POST, "/wallet/top-up"));
+        assert!(!team_allows("manager", &Method::POST, "/team/invites"));
+        assert!(team_allows("admin", &Method::POST, "/milestones/x/fund"));
+        assert!(!team_allows("owner?", &Method::GET, "/x"));
     }
 }

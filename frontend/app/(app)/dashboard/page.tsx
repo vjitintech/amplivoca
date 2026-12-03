@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { TeamInvites } from "@/components/features/team-invites";
 import { GrowthLoop } from "@/components/features/growth-loop";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -19,6 +20,7 @@ export default function Dashboard() {
   return (
     <div>
       <PageHeader title={`${greet}, ${session?.account.display_name.split(" ")[0]}`} subtitle={q.data?.actions?.length ? "Here is what needs your attention today." : "You're all caught up."} actions={p ? <StatusBadge status={p.verification_status} /> : undefined} />
+      <TeamInvites />
       {!p ? null : q.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
       ) : (

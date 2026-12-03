@@ -159,6 +159,11 @@ pub fn router(state: AppState) -> Router {
         .route("/deals/{id}/placements", post(routes::tracking::add_placement))
         .route("/benchmarks", get(routes::benchmarks::index))
         .route("/benchmarks/mine", get(routes::benchmarks::mine))
+        .route("/team", get(routes::team::get))
+        .route("/team/invites", post(routes::team::invite))
+        .route("/team/members/{id}", put(routes::team::set_role).delete(routes::team::remove))
+        .route("/me/team-invites", get(routes::team::my_invites))
+        .route("/team-invites/{id}/answer", post(routes::team::answer))
         // @routes-end
         ;
 
