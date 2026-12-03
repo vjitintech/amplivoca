@@ -1558,6 +1558,29 @@ def t38_growth(page, s):
     s.snap("Brief drafted from feedback: liked themes become keywords; the main concern is called out honestly")
 
 
+@journey("T39", "Creator rate guide and public portfolio link; brands see typical rates for the creator's size")
+def t39_portfolio(page, s):
+    b, kiran, deal = api_agreed()
+    kp = kiran["pids"]["creator"]
+    browser_as(page, kiran, "creator")
+    page.goto(f"{WEB}/profile")
+    expect(page.get_by_test_id("rate-guide")).to_contain_text("Per reel")
+    card = page.get_by_test_id("portfolio-share")
+    card.get_by_label("Portfolio link name").fill(f"kiran-{uuid.uuid4().hex[:6]}")
+    card.get_by_role("button", name="Turn on my portfolio link").click()
+    expect(card.get_by_test_id("portfolio-link")).to_be_visible()
+    card.scroll_into_view_if_needed()
+    s.snap("Creator sees a rate guide for their size and turns on a public portfolio link")
+    href = card.get_by_test_id("portfolio-link").get_attribute("href")
+    page.goto(f"{WEB}{href}")
+    expect(page.get_by_test_id("public-portfolio")).to_contain_text("Trust")
+    s.snap("Public portfolio (no sign-in): verified accounts, trust score, ratings and featured work — no phone or email")
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/creators/{kp}")
+    expect(page.get_by_test_id("rate-guide")).to_contain_text("Typical rates for this creator size")
+    s.snap("Brand sees typical rates for this creator's audience size before making an offer")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

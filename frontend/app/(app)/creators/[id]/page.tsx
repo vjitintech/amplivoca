@@ -1,5 +1,6 @@
 "use client";
 import { TrustBadge } from "@/components/features/trust-badge";
+import { RateGuide } from "@/components/features/portfolio";
 import { use } from "react";
 import { Avatar } from "@/components/features/avatar";
 import { ExtLink, OwnershipBadge } from "@/components/features/ownership";
@@ -49,6 +50,7 @@ export default function CreatorView({ params }: { params: Promise<{ id: string }
           </div>
         </Card>
         <div className="space-y-6">
+        <RateGuide profileId={id} />
         {rep.data && (
           <Card className="p-6" data-testid="reputation">
             <h2 className="font-display text-[18px] font-semibold">Track record</h2>

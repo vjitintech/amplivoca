@@ -1,5 +1,6 @@
 "use client";
 import { KeywordInput, CREATOR_GUIDE } from "@/components/features/keyword-input";
+import { PortfolioShare, RateGuide } from "@/components/features/portfolio";
 import { ImageUpload } from "@/components/features/image-upload";
 import { ExtLink, OwnershipBadge, VerifyOwnership } from "@/components/features/ownership";
 import { useEffect, useState } from "react";
@@ -78,7 +79,11 @@ function CreatorProfile() {
           <label className="flex items-center gap-3 text-[14px]"><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={f.available} onChange={(e) => setF({ ...f, available: e.target.checked })} /> Available for new collaborations</label>
           <div className="flex justify-end"><Button onClick={() => save.mutate()} loading={save.isPending}>Save profile</Button></div>
         </Card>
-        <Socials exists={!!exists} socials={me.data?.socials ?? []} platforms={meta.data!.platforms} />
+        <div className="space-y-6">
+          <Socials exists={!!exists} socials={me.data?.socials ?? []} platforms={meta.data!.platforms} />
+          {exists && <RateGuide self />}
+          {exists && <PortfolioShare />}
+        </div>
       </div>
     </div>
   );

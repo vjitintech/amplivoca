@@ -12,7 +12,7 @@ use std::{net::SocketAddr, sync::Arc};
 
 use axum::{
     http::{header, HeaderValue, Method},
-    routing::{get, post},
+    routing::{get, post, put},
     Router,
 };
 use sqlx::postgres::PgPoolOptions;
@@ -121,6 +121,7 @@ pub fn router(state: AppState) -> Router {
         .route("/deals/{id}/tracking", post(routes::tracking::setup))
         .route("/deals/{id}/sales", post(routes::tracking::record_sale))
         .route("/r/{slug}", get(routes::tracking::follow))
+        .route("/public/creators/{slug}", get(routes::portfolio::public))
         .route("/results/overview", get(routes::results::overview))
         .route("/deals/{id}/drafts", get(routes::drafts::list).post(routes::drafts::submit))
         .route("/drafts/{id}/review", post(routes::drafts::review))
@@ -144,6 +145,10 @@ pub fn router(state: AppState) -> Router {
         .route("/wallet/claim-refunds", post(routes::wallet::claim_refunds))
         .route("/growth", get(routes::growth::get))
         .route("/growth/brief-draft", get(routes::growth::brief_draft))
+        .route("/rates/suggest", get(routes::portfolio::suggest))
+        .route("/creators/me/share", put(routes::portfolio::set_share))
+        .route("/creators/me/posts", get(routes::portfolio::my_posts))
+        .route("/creators/me/featured", put(routes::portfolio::set_featured))
         // @routes-end
         ;
 

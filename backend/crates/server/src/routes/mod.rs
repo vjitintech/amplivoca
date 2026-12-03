@@ -14,6 +14,7 @@ pub mod media;
 pub mod notifications;
 pub mod ownership;
 pub mod payments;
+pub mod portfolio;
 pub mod profiles;
 pub mod proof;
 pub mod rehire;
