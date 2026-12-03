@@ -1,6 +1,7 @@
 "use client";
 import { KeywordInput, CREATOR_GUIDE } from "@/components/features/keyword-input";
 import { ImageUpload } from "@/components/features/image-upload";
+import { ExtLink, OwnershipBadge, VerifyOwnership } from "@/components/features/ownership";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -95,16 +96,19 @@ function Socials({ exists, socials, platforms }: { exists: boolean; socials: any
   return (
     <Card className="h-fit p-6">
       <h2 className="font-display text-[18px] font-semibold">Social accounts</h2>
-      <p className="mt-1 text-[13.5px] text-muted">Follower counts are kept per platform — never added together.</p>
+      <p className="mt-1 text-[13.5px] text-muted">Follower counts are kept per platform — never added together. Verify each account so brands can trust it&apos;s really you.</p>
       <ul className="mt-4 space-y-3" data-testid="socials">
         {socials.length === 0 && <li className="rounded-xl bg-canvas p-4 text-[13.5px] text-muted">No accounts yet.</li>}
         {socials.map((x) => (
-          <li key={x.id} className="flex items-center justify-between rounded-xl border border-line p-3.5">
-            <div>
-              <div className="text-[14px] font-semibold">{PLATFORM_LABEL[x.platform]} · @{x.handle}</div>
-              <div className="mt-0.5 flex items-center gap-2 text-[12.5px] text-muted"><span className="tabular">{compact(x.followers)} followers</span><Badge tone="brand" className="capitalize">{x.band}</Badge></div>
+          <li key={x.id} className="rounded-xl border border-line p-3.5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[14px] font-semibold"><ExtLink href={x.url} className="inline-flex items-center gap-1 hover:text-brand-700">{PLATFORM_LABEL[x.platform] ?? x.platform} · @{x.handle}</ExtLink></div>
+                <div className="mt-0.5 flex items-center gap-2 text-[12.5px] text-muted"><span className="tabular">{compact(x.followers)} followers</span><Badge tone="brand" className="capitalize">{x.band}</Badge><ProvenanceBadge value={x.provenance} /></div>
+              </div>
+              <OwnershipBadge value={x.ownership} />
             </div>
-            <ProvenanceBadge value={x.provenance} />
+            <VerifyOwnership base="/creators/me/socials" id={x.id} ownership={x.ownership} code={x.verify_code} invalidate={["creator-me"]} />
           </li>
         ))}
       </ul>

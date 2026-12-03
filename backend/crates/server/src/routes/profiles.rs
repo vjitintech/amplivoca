@@ -12,7 +12,40 @@ use crate::{
     state::AppState,
 };
 
-const PLATFORMS: &[&str] = &["instagram", "youtube", "linkedin", "x", "facebook", "other"];
+pub const PLATFORMS: &[&str] = &[
+    "instagram",
+    "youtube",
+    "linkedin",
+    "x",
+    "facebook",
+    "threads",
+    "snapchat",
+    "sharechat",
+    "moj",
+    "josh",
+    "pinterest",
+    "telegram",
+    "whatsapp_channel",
+    "podcast",
+    "blog",
+    "twitch",
+    "reddit",
+    "other",
+];
+pub const BRAND_LINKS: &[&str] = &[
+    "website",
+    "linkedin",
+    "instagram",
+    "facebook",
+    "x",
+    "youtube",
+    "google_business",
+    "crunchbase",
+    "tracxn",
+    "indiamart",
+    "justdial",
+    "other",
+];
 const FORMATS: &[&str] = &[
     "reel",
     "short",
@@ -141,8 +174,9 @@ pub async fn creator_json(st: &AppState, profile: Uuid) -> AppResult<Value> {
     else {
         return Err(AppError::NotFound);
     };
-    let socials: Vec<(Uuid, String, String, String, i64, String, String, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
-        "SELECT id, platform, handle, url, followers, band, provenance, checked_at FROM social_account WHERE profile_id = $1 ORDER BY followers DESC",
+    #[allow(clippy::type_complexity)]
+    let socials: Vec<(Uuid, String, String, String, i64, String, String, chrono::DateTime<chrono::Utc>, String, Option<chrono::DateTime<chrono::Utc>>)> = sqlx::query_as(
+        "SELECT id, platform, handle, url, followers, band, provenance, checked_at, ownership, ownership_at FROM social_account WHERE profile_id = $1 ORDER BY followers DESC",
     )
     .bind(profile)
     .fetch_all(&st.db)
@@ -157,8 +191,9 @@ pub async fn creator_json(st: &AppState, profile: Uuid) -> AppResult<Value> {
         "formats": formats, "rate_min": rmin, "rate_max": rmax, "available": available, "engagement_rate": er,
         "verification_status": vstatus,
         "rating": { "average": rating.0, "count": rating.1 },
-        "socials": socials.into_iter().map(|(id, p, h, u, f, b, pr, c)| json!({
-            "id": id, "platform": p, "handle": h, "url": u, "followers": f, "band": b, "provenance": pr, "checked_at": c
+        "socials": socials.into_iter().map(|(id, p, h, u, f, b, pr, c, own, own_at)| json!({
+            "id": id, "platform": p, "handle": h, "url": u, "followers": f, "band": b, "provenance": pr, "checked_at": c,
+            "ownership": own, "ownership_at": own_at
         })).collect::<Vec<_>>()
     }))
 }
@@ -256,7 +291,7 @@ pub async fn suggest_tags(_a: Authed, Json(r): Json<SuggestReq>) -> AppResult<Js
 
 pub async fn categories() -> Json<Value> {
     Json(
-        json!({ "categories": domain::tagging::all_categories(), "platforms": PLATFORMS, "formats": FORMATS,
+        json!({ "categories": domain::tagging::all_categories(), "platforms": PLATFORMS, "brand_links": BRAND_LINKS, "formats": FORMATS,
                 "broad_keywords": domain::keywords::broad_examples(), "max_keywords": domain::keywords::MAX_KEYWORDS }),
     )
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ImageUpload } from "@/components/features/image-upload";
+import { BrandLinks } from "@/components/features/brand-links";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Building2, CheckCircle2, Clock, Lock } from "lucide-react";
 import { useToast } from "@/components/providers";
@@ -82,6 +83,7 @@ export default function OrganisationPage() {
           </div>
         </Card>
       </div>
+      {q.data?.organisation && <div className="mt-6"><BrandLinks /></div>}
     </div>
   );
 }

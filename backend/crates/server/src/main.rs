@@ -103,6 +103,14 @@ pub fn router(state: AppState) -> Router {
         .route("/media/avatar", post(routes::media::upload_avatar))
         .route("/media/logo", post(routes::media::upload_logo))
         .route("/media/{id}", get(routes::media::get_media))
+        .route("/creators/me/socials/{id}/verify-code", post(routes::ownership::social_code))
+        .route("/creators/me/socials/{id}/verify-ready", post(routes::ownership::social_ready))
+        .route("/organisations/mine/links", get(routes::ownership::list_links).post(routes::ownership::add_link))
+        .route("/organisations/mine/links/{id}", axum::routing::delete(routes::ownership::delete_link))
+        .route("/organisations/mine/links/{id}/verify-code", post(routes::ownership::link_code))
+        .route("/organisations/mine/links/{id}/verify-ready", post(routes::ownership::link_ready))
+        .route("/admin/ownership", get(routes::ownership::admin_queue))
+        .route("/admin/ownership/{id}/decide", post(routes::ownership::admin_decide))
         // @routes-end
         ;
 

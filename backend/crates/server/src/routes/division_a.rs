@@ -248,7 +248,7 @@ pub type CreatorRow = (
 /// Creators eligible to appear in discovery: available and not rejected/suspended.
 pub const CREATOR_SELECT: &str = "SELECT c.profile_id, a.display_name, c.bio, c.tags, c.city, c.formats, c.rate_min, c.rate_max,
         c.engagement_rate::float8, rp.verification_status,
-        COALESCE((SELECT json_agg(json_build_object('platform', s.platform, 'handle', s.handle, 'followers', s.followers, 'band', s.band, 'provenance', s.provenance) ORDER BY s.followers DESC)
+        COALESCE((SELECT json_agg(json_build_object('platform', s.platform, 'handle', s.handle, 'followers', s.followers, 'band', s.band, 'provenance', s.provenance, 'ownership', s.ownership, 'url', s.url) ORDER BY s.followers DESC)
                   FROM social_account s WHERE s.profile_id = c.profile_id), '[]'::json), a.avatar_media
      FROM creator_profile c JOIN role_profile rp ON rp.id = c.profile_id JOIN account a ON a.id = rp.account_id
      WHERE c.available AND rp.verification_status IN ('pending','approved') AND a.status = 'active'";

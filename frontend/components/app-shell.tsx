@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/features/avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
+import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { useSession } from "@/components/providers";
 import { activeProfile, api, getSession, Session, setSession } from "@/lib/api";
@@ -40,6 +40,7 @@ const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }
   admin: [
     { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
     { href: "/admin", label: "Verification", icon: <Shield /> },
+    { href: "/admin/ownership", label: "Link checks", icon: <BadgeCheck /> },
     { href: "/admin/disputes", label: "Disputes", icon: <Sparkles /> },
     { href: "/admin/ledger", label: "Ledger", icon: <BarChart3 /> },
   ],

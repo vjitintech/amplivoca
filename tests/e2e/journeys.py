@@ -1000,6 +1000,58 @@ def t21_media(page, s):
     s.snap("Creator profile header with photo")
 
 
+# ---------------- T22 ----------------
+@journey("T22", "Creator verifies a Threads account with a bio code; brand verifies its website; admin confirms both")
+def t22_ownership(page, s):
+    tag = uuid.uuid4().hex[:4]
+    cr = api_creator(f"Hari {tag}", "Gadget reviews in Telugu.", ["gadget reviews"], "hyderabad", [])
+    browser_as(page, cr, "creator")
+    page.goto(f"{WEB}/profile")
+    page.get_by_label("Platform").select_option("threads")
+    page.get_by_label("Handle").fill(f"hari{tag}")
+    page.get_by_label("Followers").fill("23000")
+    page.get_by_label("Profile URL").fill(f"https://www.threads.net/@hari{tag}")
+    page.get_by_role("button", name="Add account").click()
+    expect(page.get_by_test_id("socials")).to_contain_text("Threads")
+    expect(page.get_by_test_id("socials")).to_contain_text("Not verified")
+    page.get_by_role("button", name="Verify ownership").click()
+    code = page.get_by_test_id("verify-code").inner_text().strip()
+    assert re.fullmatch(r"AMPV-[A-Z2-9]{5}", code), code
+    s.snap("Creator gets a short code to put in their bio or a pinned post")
+    page.get_by_role("button", name="I've added it").click()
+    expect(page.get_by_test_id("socials")).to_contain_text("Check in review")
+    b = api_business(f"Neha {tag}", "Millet Bites Foods")
+    api_call(b, "POST", "/organisations/mine/links", {"kind": "website", "url": f"https://milletbites{tag}.example"}, b["pids"]["business"])
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/organisation")
+    expect(page.get_by_test_id("brand-links")).to_contain_text(f"milletbites{tag}.example")
+    page.get_by_test_id("brand-links").get_by_role("button", name="Verify ownership").click()
+    expect(page.get_by_test_id("brand-links")).to_contain_text("meta tag")
+    s.snap("Brand gets a code to place on its official website")
+    page.get_by_role("button", name="I've added it").click()
+    expect(page.get_by_test_id("brand-links")).to_contain_text("Check in review")
+    a = dict(admin_sess())
+    a["pids"] = {"admin": a["pid"]}
+    browser_as(page, a, "admin")
+    page.goto(f"{WEB}/admin/ownership")
+    row = page.get_by_test_id("ownership-row").filter(has_text=f"Hari {tag}")
+    expect(row.get_by_test_id("queue-code")).to_have_text(code)
+    s.snap("Admin opens each link and looks for the code")
+    row.get_by_role("button", name="Code found").click()
+    expect(page.get_by_text("Marked verified")).to_be_visible()
+    brow = page.get_by_test_id("ownership-row").filter(has_text="Millet Bites Foods")
+    brow.get_by_label("Note").fill("Code not on the home page yet")
+    brow.get_by_role("button", name="Not found").click()
+    expect(page.get_by_text("Marked not found")).to_be_visible()
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/creators/{cr['pids']['creator']}")
+    expect(page.get_by_text("Handle verified").first).to_be_visible()
+    s.snap("Brands see 'Handle verified' on the creator's Threads account")
+    page.goto(f"{WEB}/organisation")
+    expect(page.get_by_test_id("brand-links")).to_contain_text("Code not found")
+    expect(page.get_by_role("button", name="Try again with a new code")).to_be_visible()
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

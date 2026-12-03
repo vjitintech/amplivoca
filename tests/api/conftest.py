@@ -21,6 +21,9 @@ class Client:
     def post(self, path, json=None, **kw):
         return httpx.post(API + path, json=json if json is not None else {}, headers=self._h(), timeout=15, **kw)
 
+    def delete(self, path):
+        return httpx.delete(API + path, headers=self._h(), timeout=15)
+
     def put(self, path, json=None):
         return httpx.put(API + path, json=json or {}, headers=self._h(), timeout=15)
 

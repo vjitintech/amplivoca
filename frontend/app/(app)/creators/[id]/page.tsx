@@ -1,6 +1,7 @@
 "use client";
 import { use } from "react";
 import { Avatar } from "@/components/features/avatar";
+import { ExtLink, OwnershipBadge } from "@/components/features/ownership";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, MapPin, Star } from "lucide-react";
 import { api } from "@/lib/api";
@@ -62,7 +63,7 @@ export default function CreatorView({ params }: { params: Promise<{ id: string }
           <ul className="mt-4 space-y-3">
             {c.socials.map((s: any) => (
               <li key={s.id} className="rounded-xl border border-line p-3.5">
-                <div className="flex items-center justify-between"><a href={s.url} target="_blank" rel="noreferrer" className="text-[14px] font-semibold hover:text-brand-700">{PLATFORM_LABEL[s.platform]} · @{s.handle}</a><ProvenanceBadge value={s.provenance} /></div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><ExtLink href={s.url} className="inline-flex items-center gap-1 text-[14px] font-semibold hover:text-brand-700">{PLATFORM_LABEL[s.platform] ?? s.platform} · @{s.handle}</ExtLink><span className="flex gap-1.5"><OwnershipBadge value={s.ownership} /><ProvenanceBadge value={s.provenance} /></span></div>
                 <div className="mt-1 text-[12.5px] text-muted"><span className="tabular">{compact(s.followers)}</span> followers · <span className="capitalize">{s.band}</span> · checked {new Date(s.checked_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}</div>
               </li>
             ))}
