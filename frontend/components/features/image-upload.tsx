@@ -7,7 +7,7 @@ import { Button } from "@/components/ui";
 import { Avatar } from "./avatar";
 
 /** Resizes in the browser (square crop for photos, fit-inside for logos) and uploads ~50 KB. */
-async function resize(file: File, mode: "cover" | "contain", size = 512): Promise<Blob> {
+export async function resize(file: File, mode: "cover" | "contain", size = 512): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const c = document.createElement("canvas");
   c.width = size;

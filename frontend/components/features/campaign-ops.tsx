@@ -1,5 +1,6 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ProofImage } from "./proof";
 import { AlertTriangle, CheckCircle2, Star, Wallet, XCircle } from "lucide-react";
 import { useToast } from "@/components/providers";
 import { api, ApiError } from "@/lib/api";
@@ -47,7 +48,7 @@ function Participants({ c }: { c: any }) {
             <div key={p.id} className="flex flex-wrap items-start gap-4 p-4">
               <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 font-display font-bold text-brand-700">{p.name[0]}</div>
               <div className="min-w-[200px] flex-1">
-                <div className="flex items-center gap-2 text-[14.5px] font-semibold">{p.name}{p.status === "flagged" && <span className="flex items-center gap-1 text-[12px] font-medium text-red-700"><AlertTriangle className="h-3.5 w-3.5" />Possible duplicate — review</span>}</div>
+                <div className="flex items-center gap-2 text-[14.5px] font-semibold">{p.name}{p.status === "flagged" && <span className="flex items-center gap-1 text-[12px] font-medium text-red-700"><AlertTriangle className="h-3.5 w-3.5" />{p.proof_reused ? "Proof image reused from another participant — review" : "Possible duplicate — review"}</span>}</div>
                 {p.answers ? (
                   <div className="mt-1 space-y-0.5 text-[13.5px] text-slate-700">
                     <div className="flex items-center gap-1">{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= p.rating ? "h-3.5 w-3.5 fill-amber-400 text-amber-400" : "h-3.5 w-3.5 text-slate-300"} />)}</div>
@@ -57,6 +58,7 @@ function Participants({ c }: { c: any }) {
                   </div>
                 ) : <div className="text-[13px] text-muted">{p.consented ? "Consented · task in progress" : "Joined · awaiting consent"}</div>}
               </div>
+              {p.has_proof && <ProofImage pid={p.id} />}
               <div className="flex items-center gap-2">
                 {["submitted", "flagged"].includes(p.status) && p.answers ? (<>
                   <Button size="sm" variant="ghost" onClick={() => verify.mutate({ id: p.id, approve: false })}><XCircle className="h-4 w-4" /> Reject</Button>

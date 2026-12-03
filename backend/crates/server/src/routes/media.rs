@@ -38,7 +38,7 @@ pub fn url(id: Option<Uuid>) -> Option<String> {
     id.map(|i| format!("/media/{i}"))
 }
 
-async fn store(
+pub(crate) async fn store(
     st: &AppState,
     account: Uuid,
     kind: &str,
@@ -134,7 +134,7 @@ pub async fn upload_logo(
 /// Public, cache-forever image delivery.
 pub async fn get_media(State(st): State<AppState>, Path(id): Path<Uuid>) -> Response {
     let row: Result<Option<(String, Vec<u8>)>, _> =
-        sqlx::query_as("SELECT mime, bytes FROM media WHERE id = $1")
+        sqlx::query_as("SELECT mime, bytes FROM media WHERE id = $1 AND kind <> 'proof'")
             .bind(id)
             .fetch_optional(&st.db)
             .await;

@@ -14,7 +14,24 @@ const STEPS = ["Goal", "Task & evidence", "People & budget"];
 const STUDY_OPTIONS = [
   { value: "", label: "None — open feedback only" },
   { value: "brand_lift", label: "Brand lift — did my creator content change how people see my brand?" },
+  { value: "concept", label: "Concept test — would people want this new idea?" },
+  { value: "packaging_ab", label: "Packaging A/B — which of two pack designs works better?" },
+  { value: "taste", label: "Taste test — how does my food or drink taste?" },
+  { value: "price", label: "Price check — what price range feels right? (Van Westendorp)" },
+  { value: "nps", label: "Net Promoter Score — would customers recommend us?" },
 ];
+const PROOF_OPTIONS = [
+  { value: "", label: "Not needed" },
+  { value: "receipt", label: "Purchase receipt (photo)" },
+  { value: "photo", label: "Photo of the product in use" },
+];
+const STUDY_HELP: Record<string, string> = {
+  concept: "Everyone reads your concept, then rates appeal, uniqueness, believability and purchase intent, and says what they like and what would stop them.",
+  packaging_ab: "Participants are split at random: half see design A, half see design B. Both answer the same questions, so you can see which design wins and how sure you can be.",
+  taste: "Participants try the product and rate liking and taste, say if sweetness, salt and texture are just right, and how likely they are to buy.",
+  price: "Each person gives four prices: too cheap, a bargain, getting expensive and too expensive. We work out the acceptable price range and the optimal price.",
+  nps: "Customers score 0–10 how likely they are to recommend you and say why. NPS = % promoters (9–10) minus % detractors (0–6).",
+};
 const today = () => new Date().toISOString().slice(0, 10);
 const plus = (d: number) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
 
@@ -24,7 +41,8 @@ export default function NewCampaign() {
   const [step, setStep] = useState(0);
   const [f, setF] = useState({ title: "", objective: "", kind: "app_testing", cities: "", task_spec: "", evidence_spec: "", completion_rule: "", target_participants: "100", incentive: "200", lead_fee: "20000", lead_type_required: "", starts_on: today(), ends_on: plus(21) });
   const [budget, setBudget] = useState<any>(null);
-  const [study, setStudy] = useState({ type: "", brand: "", exposure_url: "", exposure_note: "" });
+  const [study, setStudy] = useState({ type: "", brand: "", exposure_url: "", exposure_note: "", stimulus: "", variant_a_url: "", variant_b_url: "" });
+  const [proof, setProof] = useState("");
   const setS = (k: keyof typeof study) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setStudy({ ...study, [k]: e.target.value });
   useEffect(() => {
     const t = setTimeout(() => {
@@ -35,7 +53,7 @@ export default function NewCampaign() {
   }, [f.lead_fee, f.incentive, f.target_participants]);
   const create = useMutation({
     mutationFn: async () => {
-      const c = await api<any>("/campaigns", { body: { ...f, cities: splitList(f.cities), target_participants: Number(f.target_participants), incentive_per_participant: Math.round(Number(f.incentive) * 100), lead_fee: Math.round(Number(f.lead_fee) * 100), lead_type_required: f.lead_type_required || null, study: study.type ? study : null } });
+      const c = await api<any>("/campaigns", { body: { ...f, cities: splitList(f.cities), target_participants: Number(f.target_participants), incentive_per_participant: Math.round(Number(f.incentive) * 100), lead_fee: Math.round(Number(f.lead_fee) * 100), lead_type_required: f.lead_type_required || null, study: study.type ? study : null, proof_required: proof || null } });
       await api(`/campaigns/${c.id}/publish`, { body: {} });
       return c;
     },
@@ -76,6 +94,15 @@ export default function NewCampaign() {
                     <Input label="Instruction before watching (optional)" name="study_note" value={study.exposure_note} onChange={setS("exposure_note")} placeholder="Watch the full 30-second reel." />
                   </div>
                 )}
+                {study.type && study.type !== "brand_lift" && (
+                  <div className="space-y-3 rounded-xl border border-brand-100 bg-brand-50/40 p-4" data-testid="study-setup">
+                    <p className="text-[12.5px] text-slate-700">{STUDY_HELP[study.type]}</p>
+                    <Input label="Brand or product name" name="study_brand" value={study.brand} onChange={setS("brand")} placeholder="Ragi Crunch Bar" />
+                    {study.type === "concept" && <><Textarea label="Describe the concept" name="study_stimulus" value={study.stimulus} onChange={setS("stimulus")} placeholder="A ragi and jaggery energy bar for school kids. No refined sugar, ₹30 a bar, sold near schools." /><Input label="Concept image link (optional)" name="study_url" value={study.exposure_url} onChange={setS("exposure_url")} placeholder="https://..." /></>}
+                    {study.type === "packaging_ab" && <div className="grid gap-3 sm:grid-cols-2"><Input label="Design A image link" name="study_a" value={study.variant_a_url} onChange={setS("variant_a_url")} placeholder="https://.../pack-a.png" /><Input label="Design B image link" name="study_b" value={study.variant_b_url} onChange={setS("variant_b_url")} placeholder="https://.../pack-b.png" /></div>}
+                  </div>
+                )}
+                <Select label="Proof of use (optional)" name="proof_required" value={proof} onChange={(e) => setProof(e.target.value)} options={PROOF_OPTIONS} />
                 <p className="rounded-xl bg-amber-50 p-3 text-[13px] text-amber-900">Incentives reward completing the task and honest feedback — never positive ratings or public reviews.</p>
               </>)}
               {step === 2 && (<>

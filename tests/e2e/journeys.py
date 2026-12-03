@@ -665,13 +665,13 @@ def t12_campaign(page, s):
 
 
 # ---------------- T13 ----------------
-def api_recruiting(target=50, study=None):
+def api_recruiting(target=50, study=None, proof=None):
     b = api_business("Vijay Kumar", "Endoxous Learning Pvt Ltd")
     bp = b["pids"]["business"]
     c = api_call(b, "POST", "/campaigns", {"title": "Usability test of our Telugu learning app", "objective": "Find where first-time learners in Telangana get stuck during sign-up and lesson 1.",
         "kind": "app_testing", "cities": ["hyderabad", "warangal"], "task_spec": "Install the app, complete lesson 1, then answer a short survey about the experience.",
         "evidence_spec": "Lesson-complete screenshot", "completion_rule": "Installed, completed lesson 1 and submitted the survey", "target_participants": target,
-        "incentive_per_participant": 20_000, "lead_fee": 1_500_000, "starts_on": datetime.date.today().isoformat(), "ends_on": (datetime.date.today() + datetime.timedelta(days=21)).isoformat(), "study": study}, bp)
+        "incentive_per_participant": 20_000, "lead_fee": 1_500_000, "starts_on": datetime.date.today().isoformat(), "ends_on": (datetime.date.today() + datetime.timedelta(days=21)).isoformat(), "study": study, "proof_required": proof}, bp)
     api_call(b, "POST", f"/campaigns/{c['id']}/publish", {}, bp)
     lead = api_lead()
     api_call(lead, "POST", f"/campaigns/{c['id']}/applications", {"plan": "Recruit through 3 engineering-college coding clubs; I verify every screenshot.", "proposed_fee": 1_500_000}, lead["pids"]["lead"])
@@ -1377,6 +1377,66 @@ def t33_brand_lift(page, s):
     expect(page.get_by_test_id("lift-aware")).to_contain_text("pts")
     expect(page.get_by_test_id("cost-per-verified")).to_contain_text("₹200")
     s.snap("Results: lift in awareness, recall, liking and purchase intent, with confidence, plus cost per verified customer")
+
+
+@journey("T34", "Research templates (taste test shown) with proof of use: participant uploads a receipt, lead sees it, brand sees results")
+def t34_templates_proof(page, s):
+    import io
+    from PIL import Image
+    b, lead, cid = api_recruiting(target=8, study={"type": "taste", "brand": "Ragi Crunch Bar"}, proof="receipt")
+    bp, lp = b["pids"]["business"], lead["pids"]["lead"]
+    api_call(b, "POST", f"/campaigns/{cid}/fund-incentives", {}, bp)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/campaigns/new")
+    page.get_by_role("button", name="Continue").click()
+    page.get_by_label("Research study (optional)").select_option("price")
+    page.get_by_label("Proof of use (optional)").select_option("receipt")
+    expect(page.get_by_test_id("study-setup")).to_contain_text("acceptable price range")
+    s.snap("Six ready-made study templates: brand lift, concept, packaging A/B, taste, price check and NPS, plus proof of use")
+    sweet = ["Just right", "Too much", "Just right", "Too little", "Just right", "Just right"]
+    for i in range(6):
+        d = api_participant(f"Taster {i}")
+        pp = d["pids"]["participant"]
+        part = api_call(d, "POST", f"/campaigns/{cid}/participations", {"device_fingerprint": uuid.uuid4().hex}, pp)
+        api_call(d, "POST", f"/participations/{part['id']}/consent", {}, pp)
+        buf = io.BytesIO()
+        Image.new("RGB", (300, 400), (240, 240 - i * 9, 220)).save(buf, "JPEG")
+        httpx.post(f"{API}/participations/{part['id']}/proof", content=buf.getvalue(), headers={"authorization": f"Bearer {d['access_token']}", "x-role-profile": pp, "content-type": "image/jpeg"}, timeout=15)
+        api_call(d, "POST", f"/participations/{part['id']}/submit", {"rating": 4, "what_worked": "Crunchy and filling", "what_to_improve": "A little dry", "evidence": f"Receipt {uuid.uuid4().hex[:6]}",
+                 "study_answers": {"liking": 4 if i % 3 else 5, "taste": 4, "sweetness": sweet[i], "salt": "Just right", "texture": "Too hard" if i < 2 else "Just right", "intent": 4 if i % 2 else 3}}, pp)
+        api_call(lead, "POST", f"/participations/{part['id']}/verify", {"approve": True}, lp)
+    ravi = api_participant("Ravi Kumar")
+    ctx2 = page.context.browser.new_context(viewport={"width": 1440, "height": 900})
+    p2 = ctx2.new_page()
+    p2.set_default_timeout(15000)
+    browser_as(p2, ravi, "participant")
+    p2.goto(f"{WEB}/tasks")
+    p2.get_by_test_id("tasks").get_by_role("button", name="Join this task").first.click()
+    p2.get_by_role("button", name="I agree — start task").click()
+    expect(p2.get_by_test_id("study-questions")).to_contain_text("The sweetness was")
+    receipt = Path("/tmp/t34-receipt.jpg")
+    Image.new("RGB", (600, 900), (250, 250, 245)).save(receipt, "JPEG")
+    p2.get_by_label("Proof image").set_input_files(str(receipt))
+    expect(p2.get_by_test_id("proof-added")).to_be_visible()
+    s.page = p2
+    s.snap("Participant answers the taste questions and adds a purchase receipt (private to the lead and brand)")
+    s.page = page
+    ctx2.close()
+    lead_page = page.context.browser.new_context(viewport={"width": 1440, "height": 900}).new_page()
+    lead_page.set_default_timeout(15000)
+    browser_as(lead_page, lead, "lead")
+    lead_page.goto(f"{WEB}/campaigns/{cid}")
+    lead_page.get_by_role("button", name="participants").click()
+    expect(lead_page.get_by_test_id("proof-image").first).to_be_visible()
+    s.page = lead_page
+    s.snap("Lead checks each receipt before paying; a receipt reused by someone else is flagged")
+    s.page = page
+    lead_page.context.close()
+    page.goto(f"{WEB}/campaigns/{cid}")
+    page.get_by_role("button", name="report").click()
+    expect(page.get_by_test_id("lift-results")).to_contain_text("Taste test for Ragi Crunch Bar")
+    expect(page.get_by_test_id("q-sweetness")).to_contain_text("Just right")
+    s.snap("Brand sees the taste results: liking, taste, sweetness/salt/texture 'just right' shares, purchase intent")
 
 
 def main():

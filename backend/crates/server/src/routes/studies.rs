@@ -69,7 +69,7 @@ pub async fn assign_arm(
 pub fn participant_view(c: &Config, arm: Option<&str>) -> Value {
     json!({
         "type": c.kind, "brand": c.brand,
-        "watch_first": if arm == Some("exposed") { Some(json!({ "url": c.exposure_url, "note": c.exposure_note })) } else { None },
+        "watch_first": study::shown_first(c, arm).map(|(url, note)| json!({ "url": url, "note": note })),
         "questions": study::questions(c).iter().map(|q| q.to_json()).collect::<Vec<_>>(),
     })
 }
@@ -171,6 +171,7 @@ pub async fn results(
     .await?;
     let qs = study::questions(&c);
     let mut metrics = vec![];
+    let ab = c.kind == "packaging_ab";
     if study::uses_arms(&c.kind) {
         let n = |arm: &str| rows.iter().filter(|r| r.0.as_deref() == Some(arm)).count() as i64;
         let (ne, nc) = (n("exposed"), n("control"));
@@ -191,11 +192,48 @@ pub async fn results(
         }
         return Ok(Json(json!({
             "campaign_id": id, "study": study::to_json(&c), "groups": { "exposed": ne, "control": nc },
+            "labels": if ab { ["Design A", "Design B"] } else { ["Saw content", "Did not"] },
             "metrics": metrics, "cost": cost,
-            "method": "Participants were split at random into two groups as they joined. Only the exposed group watched the content before answering. The same questions went to both groups. Only answers that passed the lead's quality check are counted.",
+            "method": if ab {
+                "Participants were split at random into two groups as they joined. One group saw design A, the other design B, and both answered the same questions. Positive points mean design A did better. Only answers that passed the lead's quality check are counted."
+            } else {
+                "Participants were split at random into two groups as they joined. Only the exposed group watched the content before answering. The same questions went to both groups. Only answers that passed the lead's quality check are counted."
+            },
         })));
     }
-    Ok(Json(
-        json!({ "campaign_id": id, "study": study::to_json(&c), "metrics": metrics, "cost": cost }),
-    ))
+    let answers: Vec<Value> = rows.into_iter().map(|r| r.1).collect();
+    let mut extra = json!({});
+    if c.kind == "price" {
+        let r: Vec<[f64; 4]> = answers
+            .iter()
+            .map(|a| {
+                ["too_cheap", "bargain", "expensive", "too_expensive"]
+                    .map(|k| a[k].as_f64().unwrap_or(0.0))
+            })
+            .collect();
+        extra["price_range"] = match study::van_westendorp(&r) {
+            Some(p) => {
+                json!({ "too_cheap_below": p.pmc, "optimal": p.opp, "indifferent": p.ipp, "too_expensive_above": p.pme,
+                               "note": "Most people find prices between the two ends acceptable. The optimal price is where as many think it too cheap as too expensive." })
+            }
+            None => json!({ "note": "Need at least 5 answers to work out a price range." }),
+        };
+    }
+    if c.kind == "nps" {
+        let scores: Vec<i64> = answers
+            .iter()
+            .filter_map(|a| a["recommend"].as_i64())
+            .collect();
+        extra["nps"] = match study::nps(&scores) {
+            Some((score, p, pa, d)) => {
+                json!({ "score": score, "promoters_pct": p, "passives_pct": pa, "detractors_pct": d })
+            }
+            None => Value::Null,
+        };
+    }
+    Ok(Json(json!({
+        "campaign_id": id, "study": study::to_json(&c), "responses": answers.len(),
+        "questions": study::summarise(&c, &answers), "extra": extra, "cost": cost,
+        "method": "Everyone answered the same fixed questions. Only answers that passed the lead's quality check are counted; all answers are included whatever they say.",
+    })))
 }

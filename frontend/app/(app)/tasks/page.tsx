@@ -8,6 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { deviceFingerprint } from "@/lib/device";
 import { KIND_LABEL } from "@/lib/labels";
 import { StudyQuestions, studyComplete } from "@/components/features/study-questions";
+import { ProofUpload } from "@/components/features/proof";
 import { Badge, Button, Card, cx, EmptyState, inr, PageHeader, Skeleton, StatusBadge, Textarea } from "@/components/ui";
 
 export default function Tasks() {
@@ -69,6 +70,7 @@ function TaskCard({ t }: { t: any }) {
             {step === 2 && (
               <div className="space-y-4" data-testid="feedback-form">
                 {t.study && <StudyQuestions study={t.study} value={answers} onChange={setAnswers} />}
+                {t.proof_required && <ProofUpload pid={p.id} kind={t.proof_required} has={p.has_proof} onDone={refresh} />}
                 <div>
                   <div className="mb-1.5 text-[13px] font-medium text-slate-700">Overall experience</div>
                   <div className="flex gap-1">{[1, 2, 3, 4, 5].map((n) => <button key={n} aria-label={`Rate ${n}`} onClick={() => setF({ ...f, rating: n })}><Star className={cx("h-8 w-8 transition", n <= f.rating ? "fill-amber-400 text-amber-400" : "text-slate-300")} /></button>)}</div>
@@ -76,7 +78,7 @@ function TaskCard({ t }: { t: any }) {
                 <Textarea label="What worked well?" name="what_worked" rows={2} value={f.what_worked} onChange={(e) => setF({ ...f, what_worked: e.target.value })} />
                 <Textarea label="What should be improved?" name="what_to_improve" rows={2} value={f.what_to_improve} onChange={(e) => setF({ ...f, what_to_improve: e.target.value })} />
                 <Textarea label="Evidence" name="evidence" rows={2} value={f.evidence} onChange={(e) => setF({ ...f, evidence: e.target.value })} placeholder={t.evidence_spec} />
-                <div className="flex gap-2"><Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!f.rating || !studyComplete(t.study, answers)}>Submit feedback</Button><Button variant="ghost" onClick={() => withdraw.mutate()}>Withdraw</Button></div>
+                <div className="flex gap-2"><Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!f.rating || !studyComplete(t.study, answers) || (t.proof_required && !p.has_proof)}>Submit feedback</Button><Button variant="ghost" onClick={() => withdraw.mutate()}>Withdraw</Button></div>
               </div>
             )}
             {step === 3 && p.status !== "flagged" && (

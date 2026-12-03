@@ -44,6 +44,8 @@ pub struct CampaignReq {
     pub ends_on: NaiveDate,
     /// T33: optional structured study, e.g. {"type":"brand_lift","brand":"...","exposure_url":"https://..."}.
     pub study: Option<Value>,
+    /// T34: "receipt" or "photo" when each participant must show proof of use.
+    pub proof_required: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -112,6 +114,11 @@ pub async fn create_campaign(
     if !(0..=3000).contains(&fee) {
         p.push("Platform fee must be between 0% and 30%.");
     }
+    if let Some(k) = r.proof_required.as_deref().filter(|k| !k.is_empty()) {
+        if !crate::routes::proof::KINDS.contains(&k) {
+            p.push("Proof of use must be a receipt or a photo.");
+        }
+    }
     if let Some(s) = &r.study {
         if let Err(e) = domain::study::parse(s) {
             return Err(AppError::Unprocessable(e));
@@ -157,6 +164,9 @@ pub async fn create_campaign(
     .await?;
     if let Some(s) = &r.study {
         crate::routes::studies::attach(&st, id, s).await?;
+    }
+    if let Some(k) = r.proof_required.as_deref().filter(|k| !k.is_empty()) {
+        crate::routes::proof::set_required(&st, id, k).await?;
     }
     campaign_json(&st, id).await.map(Json)
 }
@@ -556,7 +566,7 @@ pub async fn my_tasks(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Jso
     .await?;
     let mut items = vec![];
     for c in &rows {
-        let mine: Option<(Uuid, String)> = sqlx::query_as("SELECT id, status FROM participation WHERE campaign_id = $1 AND participant_profile = $2").bind(c.id).bind(ctx.profile_id).fetch_optional(&st.db).await?;
+        let mine: Option<(Uuid, String, bool)> = sqlx::query_as("SELECT id, status, proof_media IS NOT NULL FROM participation WHERE campaign_id = $1 AND participant_profile = $2").bind(c.id).bind(ctx.profile_id).fetch_optional(&st.db).await?;
         let taken: i64 = sqlx::query_scalar(
             "SELECT count(*) FROM participation WHERE campaign_id = $1 AND status NOT IN ('rejected','withdrawn')",
         )
@@ -572,9 +582,10 @@ pub async fn my_tasks(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Jso
         let study =
             crate::routes::studies::participant_study(&st, c.id, mine.as_ref().map(|m| m.0))
                 .await?;
-        items.push(json!({ "study": study, "campaign_id": c.id, "title": c.title, "kind": c.kind, "objective": c.objective, "task_spec": c.task_spec, "evidence_spec": c.evidence_spec,
+        let proof = crate::routes::proof::required(&st, c.id).await?;
+        items.push(json!({ "study": study, "proof_required": proof, "campaign_id": c.id, "title": c.title, "kind": c.kind, "objective": c.objective, "task_spec": c.task_spec, "evidence_spec": c.evidence_spec,
             "incentive": c.incentive_per_participant, "cities": c.cities, "ends_on": c.ends_on, "from": org.unwrap_or(owner),
-            "spots_left": (c.target_participants as i64 - taken).max(0), "participation": mine.map(|(pid, s)| json!({ "id": pid, "status": s })) }));
+            "spots_left": (c.target_participants as i64 - taken).max(0), "participation": mine.map(|(pid, s, has_proof)| json!({ "id": pid, "status": s, "has_proof": has_proof })) }));
     }
     Ok(Json(json!({ "items": items })))
 }
@@ -708,10 +719,23 @@ pub async fn submit(
     let mut next = participation_next(&status, "submit")?;
     let study =
         crate::routes::studies::check_answers(&st.db, cid, r.study_answers.as_ref()).await?;
+    let (has_proof, proof_reused): (bool, bool) = sqlx::query_as(
+        "SELECT proof_media IS NOT NULL, proof_reused FROM participation WHERE id = $1",
+    )
+    .bind(pid)
+    .fetch_one(&st.db)
+    .await?;
+    if let Some(k) = crate::routes::proof::required(&st, cid).await? {
+        if !has_proof {
+            return Err(AppError::Unprocessable(format!(
+                "Please add a {k} as proof of use before submitting."
+            )));
+        }
+    }
     let mut tx = st.db.begin().await?;
     let hash = sha256_hex(&r.evidence.trim().to_lowercase());
     let dup: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM participation WHERE campaign_id = $1 AND evidence_hash = $2 AND id <> $3)").bind(cid).bind(&hash).bind(pid).fetch_one(&mut *tx).await?;
-    if dup {
+    if dup || proof_reused {
         next = "flagged";
     }
     sqlx::query("UPDATE participation SET status = $2, evidence_hash = $3 WHERE id = $1")
@@ -739,7 +763,7 @@ pub async fn submit(
         .await?;
     tx.commit().await?;
     Ok(Json(
-        json!({ "id": pid, "status": next, "flag": if dup { Some("duplicate_evidence") } else { None } }),
+        json!({ "id": pid, "status": next, "flag": if dup { Some("duplicate_evidence") } else if proof_reused { Some("proof_reused") } else { None } }),
     ))
 }
 
@@ -753,8 +777,9 @@ pub async fn participants(
     if c.owner_profile != ctx.profile_id && c.lead_profile != Some(ctx.profile_id) {
         return Err(AppError::NotFound);
     }
-    let rows: Vec<(Uuid, String, String, Option<chrono::DateTime<chrono::Utc>>, Option<i32>, Option<Value>, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
-        "SELECT p.id, a.display_name, p.status, p.consent_at, f.rating, f.answers, p.created_at
+    #[allow(clippy::type_complexity)]
+    let rows: Vec<(Uuid, String, String, Option<chrono::DateTime<chrono::Utc>>, Option<i32>, Option<Value>, chrono::DateTime<chrono::Utc>, bool, bool)> = sqlx::query_as(
+        "SELECT p.id, a.display_name, p.status, p.consent_at, f.rating, f.answers, p.created_at, p.proof_media IS NOT NULL, p.proof_reused
          FROM participation p JOIN role_profile rp ON rp.id = p.participant_profile JOIN account a ON a.id = rp.account_id
          LEFT JOIN feedback_response f ON f.participation_id = p.id WHERE p.campaign_id = $1 ORDER BY p.created_at",
     )
@@ -762,8 +787,9 @@ pub async fn participants(
     .fetch_all(&st.db)
     .await?;
     Ok(Json(
-        json!({ "items": rows.into_iter().map(|(pid, name, s, consent, rating, answers, at)| json!({
-        "id": pid, "name": short_name(&name), "status": s, "consented": consent.is_some(), "rating": rating, "answers": answers, "joined_at": at
+        json!({ "items": rows.into_iter().map(|(pid, name, s, consent, rating, answers, at, has_proof, reused)| json!({
+        "id": pid, "name": short_name(&name), "status": s, "consented": consent.is_some(), "rating": rating, "answers": answers, "joined_at": at,
+        "has_proof": has_proof, "proof_reused": reused
     })).collect::<Vec<_>>(), "you": if c.owner_profile == ctx.profile_id { "owner" } else { "lead" } }),
     ))
 }

@@ -3,7 +3,7 @@ import { ExternalLink, PlayCircle } from "lucide-react";
 import { cx } from "@/components/ui";
 
 export type StudyQ = { key: string; text: string; kind: "yes_no" | "scale5" | "scale10" | "choice" | "number" | "text"; options: string[]; required: boolean };
-export type Study = { type: string; brand: string; watch_first: { url: string; note: string } | null; questions: StudyQ[] };
+export type Study = { type: string; brand: string; watch_first: { url: string | null; note: string } | null; questions: StudyQ[] };
 
 const pill = (on: boolean) => cx("rounded-lg border px-3 py-1.5 text-[13px] font-medium transition", on ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-slate-700 hover:border-brand-300");
 
@@ -12,7 +12,14 @@ export function StudyQuestions({ study, value, onChange }: { study: Study; value
   const set = (k: string, v: any) => onChange({ ...value, [k]: v });
   return (
     <div className="space-y-4 rounded-xl border border-line bg-white p-4" data-testid="study-questions">
-      {study.watch_first && (
+      {study.watch_first && !study.watch_first.url && (
+        <div data-testid="watch-first" className="rounded-xl bg-brand-50 p-3 text-[13.5px] text-brand-900"><span className="font-semibold">Read first:</span> {study.watch_first.note}</div>
+      )}
+      {study.watch_first?.url && study.type === "packaging_ab" && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={study.watch_first.url} alt="Pack design" className="max-h-64 rounded-xl border border-line" data-testid="pack-image" />
+      )}
+      {study.watch_first?.url && (
         <a href={study.watch_first.url} target="_blank" rel="noopener noreferrer" data-testid="watch-first" className="flex items-center gap-3 rounded-xl bg-brand-50 p-3 text-[13.5px] text-brand-800 hover:bg-brand-100">
           <PlayCircle className="h-6 w-6 shrink-0" />
           <span className="flex-1"><span className="font-semibold">First:</span> {study.watch_first.note}</span>

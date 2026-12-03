@@ -12,6 +12,7 @@ pub mod media;
 pub mod ownership;
 pub mod payments;
 pub mod profiles;
+pub mod proof;
 pub mod rehire;
 pub mod reputation;
 pub mod results;
