@@ -1581,6 +1581,40 @@ def t39_portfolio(page, s):
     s.snap("Brand sees typical rates for this creator's audience size before making an offer")
 
 
+@journey("T40", "Saved shortlists with one-click invite to a brief, and contract templates applied when accepting an offer")
+def t40_shortlists_templates(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    bp = b["pids"]["business"]
+    browser_as(page, b, "business")
+    kp = kiran["pids"]["creator"]
+    page.goto(f"{WEB}/creators/{kp}")
+    page.get_by_test_id("save-shortlist").click()
+    panel = page.get_by_test_id("shortlist-panel")
+    panel.get_by_label("New shortlist name").fill(f"Telugu tech {uuid.uuid4().hex[:4]}")
+    panel.locator("button").last.click()
+    expect(page.get_by_text("Shortlist created")).to_be_visible()
+    s.snap("Brand saves a creator to a new shortlist straight from their profile")
+    page.goto(f"{WEB}/shortlists")
+    expect(page.get_by_test_id("shortlist-detail")).to_contain_text(kiran["account"]["display_name"])
+    expect(page.get_by_test_id("invite-all")).to_be_visible()
+    s.snap("Shortlist with rates and bands side by side; invite the whole list to an open brief in one go")
+    page.goto(f"{WEB}/templates")
+    expect(page.get_by_test_id("template-list")).to_contain_text("Instagram reel package")
+    s.snap("Contract templates: Amplivoca starters plus your own saved terms")
+    c2 = api_creator("Template Tester", "Food reels in Telugu", ["food"], "Hyderabad", [("instagram", 40_000)])
+    brief = api_brief(b)
+    inv = api_call(b, "POST", f"/briefs/{brief['id']}/invitations", {"creator_profile": c2["pids"]["creator"]}, bp)
+    d2 = api_call(c2, "POST", f"/invitations/{inv['id']}/respond", {"accept": True}, c2["pids"]["creator"])["deal_id"]
+    api_call(c2, "POST", f"/deals/{d2}/offers", {"amount": 1_500_000, "scope": "1 reel + 2 stories", "due_on": (datetime.date.today() + datetime.timedelta(days=14)).isoformat()}, c2["pids"]["creator"])
+    page.goto(f"{WEB}/deals/{d2}")
+    offers = page.get_by_test_id("offers")
+    offers.get_by_role("button", name="Accept").click()
+    offers.get_by_test_id("use-template").select_option(label="Instagram reel package (starter)")
+    expect(offers.get_by_label("Agreed deliverables and acceptance checklist")).to_have_value(re.compile("No posts for directly competing brands for 30 days"))
+    offers.scroll_into_view_if_needed()
+    s.snap("Accepting an offer: one tap fills deliverables, usage rights, revisions and exclusivity from a template")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

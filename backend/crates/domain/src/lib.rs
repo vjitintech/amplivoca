@@ -4,6 +4,7 @@ pub mod brand_checks;
 pub mod campaign;
 pub mod claims;
 pub mod contact;
+pub mod contracts;
 pub mod deal;
 pub mod disclosure;
 pub mod growth;

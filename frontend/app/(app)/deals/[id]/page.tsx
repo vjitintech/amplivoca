@@ -130,6 +130,8 @@ function Offers({ d }: { d: any }) {
   const [f, setF] = useState({ amount: "", scope: "", due_on: "", deliverables: "", usage_rights: "", review_days: "5" });
   const done = (msg: string) => ({ onSuccess: (v: any) => { qc.setQueryData(["deal", d.id], v); setMode(null); toast("ok", msg); }, onError: (e: unknown) => toast("err", (e as ApiError).message) });
   const offer = useMutation({ mutationFn: () => api(mode?.kind === "counter" ? `/offers/${(mode as any).id}/counter` : `/deals/${d.id}/offers`, { body: { amount: Math.round(Number(f.amount) * 100), scope: f.scope, due_on: f.due_on } }), ...done(mode?.kind === "counter" ? "Counteroffer sent" : "Offer sent") });
+  const isOwner = d.you === "owner";
+  const tpls = useQuery({ queryKey: ["templates"], queryFn: () => api<any>("/contract-templates"), enabled: isOwner && mode?.kind === "accept" });
   const accept = useMutation({ mutationFn: (oid: string) => api(`/offers/${oid}/accept`, { body: { deliverables: f.deliverables, usage_rights: f.usage_rights, review_days: Number(f.review_days) } }), ...done("Offer accepted — terms locked") });
   const reject = useMutation({ mutationFn: (oid: string) => api(`/offers/${oid}/reject`, { body: {} }), ...done("Offer rejected") });
   const open = d.offers.find((o: any) => o.status === "open");
@@ -167,6 +169,12 @@ function Offers({ d }: { d: any }) {
       {mode?.kind === "accept" && (
         <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 animate-rise">
           <div className="flex items-center gap-2 text-[13.5px] font-semibold text-emerald-800"><FileSignature className="h-4 w-4" /> Lock in the agreed terms</div>
+          {isOwner && tpls.data && (
+            <select aria-label="Use a contract template" data-testid="use-template" defaultValue="" onChange={(e) => { const t = tpls.data.items.find((x: any) => x.id === e.target.value); if (t) setF({ ...f, deliverables: t.deliverables_text, usage_rights: t.usage_rights, review_days: String(t.review_days) }); }} className="h-10 w-full rounded-xl border border-line bg-white px-2.5 text-[14px]">
+              <option value="">Use a contract template…</option>
+              {tpls.data.items.map((t: any) => <option key={t.id} value={t.id}>{t.starter ? `${t.name} (starter)` : t.name}</option>)}
+            </select>
+          )}
           <Textarea label="Agreed deliverables and acceptance checklist" name="deliverables" rows={3} value={f.deliverables} onChange={(e) => setF({ ...f, deliverables: e.target.value })} />
           <div className="grid grid-cols-2 gap-3"><Input label="Usage rights" name="usage_rights" placeholder="Organic use for 6 months" value={f.usage_rights} onChange={(e) => setF({ ...f, usage_rights: e.target.value })} /><Input label="Review window (days)" name="review_days" inputMode="numeric" value={f.review_days} onChange={(e) => setF({ ...f, review_days: e.target.value })} /></div>
           <div className="flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setMode(null)}>Cancel</Button><Button size="sm" onClick={() => accept.mutate((mode as any).id)} loading={accept.isPending}>Accept and lock terms</Button></div>

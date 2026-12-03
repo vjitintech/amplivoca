@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/features/avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Receipt, Repeat, Wallet as WalletIcon, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
+import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Receipt, Bookmark, FileSignature, Repeat, Wallet as WalletIcon, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { NotificationBell } from "@/components/features/notification-bell";
 import { useSession } from "@/components/providers";
@@ -17,12 +17,14 @@ const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }
     { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
     { href: "/growth", label: "Growth loop", icon: <Repeat /> },
     { href: "/creators", label: "Find creators", icon: <Search /> },
+    { href: "/shortlists", label: "Shortlists", icon: <Bookmark /> },
     { href: "/briefs", label: "Briefs", icon: <Megaphone /> },
     { href: "/campaigns", label: "Campaigns", icon: <Users /> },
     { href: "/deals", label: "Deal Room", icon: <Handshake /> },
     { href: "/results", label: "Results", icon: <BarChart3 /> },
     { href: "/wallet", label: "Wallet", icon: <WalletIcon /> },
     { href: "/invoices", label: "Invoices", icon: <Receipt /> },
+    { href: "/templates", label: "Templates", icon: <FileSignature /> },
     { href: "/organisation", label: "Organisation", icon: <Briefcase /> },
   ],
   creator: [

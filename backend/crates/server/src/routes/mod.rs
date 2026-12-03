@@ -20,6 +20,7 @@ pub mod proof;
 pub mod rehire;
 pub mod reputation;
 pub mod results;
+pub mod shortlists;
 pub mod studies;
 pub mod tracking;
 pub mod trust;

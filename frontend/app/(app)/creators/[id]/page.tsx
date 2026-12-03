@@ -1,5 +1,6 @@
 "use client";
 import { TrustBadge } from "@/components/features/trust-badge";
+import { SaveToShortlist } from "@/components/features/shortlist";
 import { RateGuide } from "@/components/features/portfolio";
 import { use } from "react";
 import { Avatar } from "@/components/features/avatar";
@@ -33,6 +34,7 @@ export default function CreatorView({ params }: { params: Promise<{ id: string }
             <TrustBadge trust={c.trust} />
             {c.rating.count > 0 && <span className="flex items-center gap-1 text-[14px] font-semibold"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />{c.rating.average.toFixed(1)} <span className="font-normal text-muted">({c.rating.count})</span></span>}
             <StatusBadge status={c.verification_status} />
+            <SaveToShortlist creatorProfile={c.profile_id ?? id} />
             <InviteToBrief creatorProfile={c.profile_id ?? id} creatorName={c.display_name} />
           </div>
         </div>

@@ -149,6 +149,13 @@ pub fn router(state: AppState) -> Router {
         .route("/creators/me/share", put(routes::portfolio::set_share))
         .route("/creators/me/posts", get(routes::portfolio::my_posts))
         .route("/creators/me/featured", put(routes::portfolio::set_featured))
+        .route("/shortlists", get(routes::shortlists::list).post(routes::shortlists::create))
+        .route("/shortlists/{id}", get(routes::shortlists::get).delete(routes::shortlists::delete))
+        .route("/shortlists/{id}/items", post(routes::shortlists::add))
+        .route("/shortlists/{id}/items/{creator}", axum::routing::delete(routes::shortlists::remove))
+        .route("/shortlists/{id}/invite", post(routes::shortlists::invite_all))
+        .route("/contract-templates", get(routes::shortlists::templates).post(routes::shortlists::create_template))
+        .route("/contract-templates/{id}", axum::routing::delete(routes::shortlists::delete_template))
         // @routes-end
         ;
 
