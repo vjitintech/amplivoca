@@ -58,7 +58,7 @@ export default function Landing() {
               One trusted marketplace to find the right creators, run measurable field campaigns, test products with real people — and learn what customers genuinely think.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/login"><Button size="lg">Start as a business <ArrowRight className="h-4 w-4" /></Button></Link>
+              <Link href="/login"><Button size="lg">Start as a brand <ArrowRight className="h-4 w-4" /></Button></Link>
               <Link href="/login"><Button size="lg" variant="secondary">Join as creator or lead</Button></Link>
             </div>
             <div className="mt-8 flex items-center gap-5 text-[13px] text-muted">

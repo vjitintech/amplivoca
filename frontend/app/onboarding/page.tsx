@@ -9,7 +9,7 @@ import { api, ApiError, getSession, Session, setSession } from "@/lib/api";
 import { useToast } from "@/components/providers";
 
 const ROLES = [
-  { role: "business", title: "Business or founder", body: "Publish briefs, find creators, run campaigns and learn from customers.", icon: <Building2 /> },
+  { role: "business", title: "Brand — products or services", body: "Companies, startups, small businesses, solo professionals, NGOs and agencies. Publish briefs, find creators, run campaigns and learn from customers.", icon: <Building2 /> },
   { role: "creator", title: "Creator or influencer", body: "Showcase your platforms and audience. Get paid for agreed deliverables.", icon: <Megaphone /> },
   { role: "lead", title: "Campaign lead", body: "Individual, community or agency. Recruit participants and deliver campaigns.", icon: <Users /> },
   { role: "participant", title: "Tester or participant", body: "Try products, complete tasks and give honest feedback. Paid for completion.", icon: <ClipboardCheck /> },

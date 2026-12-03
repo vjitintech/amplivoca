@@ -76,7 +76,7 @@ export default function Login() {
                   </div>
                   {devCode && (
                     <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-800">
-                      Development mode — your code is <span data-testid="dev-code" className="font-mono font-semibold tracking-widest">{devCode}</span>
+                      {process.env.NEXT_PUBLIC_APP_ENV === "staging" ? "Test version" : "Development mode"} — your code is <span data-testid="dev-code" className="font-mono font-semibold tracking-widest">{devCode}</span>
                     </div>
                   )}
                   <Input label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="text-center font-mono text-[22px] tracking-[0.5em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required autoFocus />

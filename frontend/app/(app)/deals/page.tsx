@@ -21,7 +21,7 @@ export default function Deals() {
                   <div className="mt-0.5 text-[13px] text-muted">with {d.counterparty}</div>
                   {d.last_message && <div className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-slate-600"><MessageSquare className="h-3.5 w-3.5" />{d.last_message.body}</div>}
                 </div>
-                <div className="text-right"><div className="font-display text-[16px] font-bold tabular">{d.value ? inr(d.value) : "—"}</div><StatusBadge status={d.status} /></div>
+                <div className="text-right"><div className="font-display text-[16px] font-bold tabular">{d.value ? inr(d.value) : d.offer_value ? <span title="Open offer">{inr(d.offer_value)}<span className="ml-1 text-[11px] font-medium text-muted">offer</span></span> : "—"}</div><StatusBadge status={d.status} /></div>
               </Card>
             </Link>
           ))}

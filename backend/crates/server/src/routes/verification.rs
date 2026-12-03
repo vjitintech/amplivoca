@@ -14,6 +14,15 @@ use crate::{
     state::AppState,
 };
 
+pub const BRAND_KINDS: [&str; 6] = [
+    "company",
+    "startup",
+    "small_business",
+    "solo_professional",
+    "ngo",
+    "agency",
+];
+
 fn opt(s: &Option<String>) -> Option<String> {
     s.as_ref()
         .map(|x| x.trim().to_uppercase())
@@ -29,6 +38,7 @@ pub struct OrgReq {
     pub gstin: Option<String>,
     pub udyam: Option<String>,
     pub dpiit: Option<String>,
+    pub brand_kind: Option<String>,
 }
 
 pub async fn register_org(
@@ -48,6 +58,12 @@ pub async fn register_org(
     if !problems.is_empty() {
         return Err(AppError::Unprocessable(problems.join(" ")));
     }
+    let kind = r.brand_kind.as_deref().unwrap_or("company");
+    if !BRAND_KINDS.contains(&kind) {
+        return Err(AppError::Unprocessable(
+            "Choose what best describes your brand.".into(),
+        ));
+    }
     let mut tx = st.db.begin().await?;
     let existing: Option<Uuid> =
         sqlx::query_scalar("SELECT id FROM organisation WHERE owner_profile = $1")
@@ -56,8 +72,8 @@ pub async fn register_org(
             .await?;
     let org_id = existing.unwrap_or_else(Uuid::now_v7);
     sqlx::query(
-        "INSERT INTO organisation (id, owner_profile, legal_name, entity_type, cin, pan, gstin, udyam, dpiit) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-         ON CONFLICT (id) DO UPDATE SET legal_name=$3, entity_type=$4, cin=$5, pan=$6, gstin=$7, udyam=$8, dpiit=$9",
+        "INSERT INTO organisation (id, owner_profile, legal_name, entity_type, cin, pan, gstin, udyam, dpiit, brand_kind) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+         ON CONFLICT (id) DO UPDATE SET legal_name=$3, entity_type=$4, cin=$5, pan=$6, gstin=$7, udyam=$8, dpiit=$9, brand_kind=$10",
     )
     .bind(org_id)
     .bind(ctx.profile_id)
@@ -68,6 +84,7 @@ pub async fn register_org(
     .bind(&gstin)
     .bind(opt(&r.udyam))
     .bind(opt(&r.dpiit))
+    .bind(kind)
     .execute(&mut *tx)
     .await?;
     open_case(&mut tx, ctx.profile_id, "kyb", &ctx.verification).await?;
@@ -131,8 +148,9 @@ async fn open_case(
 
 pub async fn my_org(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Json<Value>> {
     ctx.require(&["business"])?;
-    let org: Option<(Uuid, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT id, legal_name, entity_type, cin, pan, gstin, udyam, dpiit FROM organisation WHERE owner_profile = $1",
+    #[allow(clippy::type_complexity)]
+    let org: Option<(Uuid, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, String)> = sqlx::query_as(
+        "SELECT id, legal_name, entity_type, cin, pan, gstin, udyam, dpiit, brand_kind FROM organisation WHERE owner_profile = $1",
     )
     .bind(ctx.profile_id)
     .fetch_optional(&st.db)
@@ -143,7 +161,7 @@ pub async fn my_org(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Json<
             .fetch_optional(&st.db)
             .await?;
     Ok(Json(json!({
-        "organisation": org.map(|(id, n, t, c, p, g, u, d)| json!({ "id": id, "legal_name": n, "entity_type": t, "cin": c, "pan": p, "gstin": g, "udyam": u, "dpiit": d })),
+        "organisation": org.map(|(id, n, t, c, p, g, u, d, k)| json!({ "id": id, "legal_name": n, "entity_type": t, "cin": c, "pan": p, "gstin": g, "udyam": u, "dpiit": d, "brand_kind": k })),
         "verification": case.map(|(s, r)| json!({ "status": s, "reason": r })),
         "profile_status": ctx.verification,
     })))

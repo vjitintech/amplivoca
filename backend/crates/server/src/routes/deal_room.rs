@@ -118,8 +118,16 @@ pub async fn my_deals(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Jso
                 .bind(id)
                 .fetch_one(&st.db)
                 .await?;
+        let offer: Option<i64> = if value.is_none() {
+            sqlx::query_scalar("SELECT amount FROM offer WHERE deal_id = $1 AND status = 'open' ORDER BY created_at DESC LIMIT 1")
+                .bind(id)
+                .fetch_optional(&st.db)
+                .await?
+        } else {
+            None
+        };
         items.push(json!({ "id": id, "division": d.division, "status": d.status, "title": title_of(&st, &d).await?, "counterparty": party_name(&st, other).await?,
-            "value": value, "last_message": last.map(|(b, at)| json!({ "body": b, "at": at })) }));
+            "value": value, "offer_value": offer, "last_message": last.map(|(b, at)| json!({ "body": b, "at": at })) }));
     }
     Ok(Json(json!({ "items": items })))
 }

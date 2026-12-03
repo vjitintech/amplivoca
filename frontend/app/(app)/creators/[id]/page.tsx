@@ -5,6 +5,7 @@ import { BadgeCheck, MapPin, Star } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge, Card, inr, ProvenanceBadge, Skeleton, StatusBadge } from "@/components/ui";
 import { compact, PLATFORM_LABEL } from "@/lib/format";
+import { InviteToBrief } from "@/components/features/invite-to-brief";
 
 export default function CreatorView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -17,9 +18,9 @@ export default function CreatorView({ params }: { params: Promise<{ id: string }
       <Card className="overflow-hidden">
         <div className="h-28 bg-gradient-to-r from-brand-700 via-brand-500 to-coral-400" />
         <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 px-6 pb-6">
-          <div className="flex items-end gap-4">
+          <div className="flex items-start gap-4">
             <div className="grid h-20 w-20 place-items-center rounded-3xl border-4 border-white bg-gradient-to-br from-brand-600 to-coral-500 font-display text-[30px] font-bold text-white shadow-lg">{c.display_name[0]}</div>
-            <div className="pb-1">
+            <div className="pt-11">
               <h1 className="flex items-center gap-2 font-display text-[26px] font-bold">{c.display_name}{c.verification_status === "approved" && <BadgeCheck className="h-6 w-6 text-brand-600" />}</h1>
               <div className="flex items-center gap-3 text-[13.5px] capitalize text-muted">{c.city && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{c.city}{c.state && `, ${c.state}`}</span>}<span>{c.languages.join(" · ")}</span></div>
             </div>
@@ -27,6 +28,7 @@ export default function CreatorView({ params }: { params: Promise<{ id: string }
           <div className="flex items-center gap-3">
             {c.rating.count > 0 && <span className="flex items-center gap-1 text-[14px] font-semibold"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />{c.rating.average.toFixed(1)} <span className="font-normal text-muted">({c.rating.count})</span></span>}
             <StatusBadge status={c.verification_status} />
+            <InviteToBrief creatorProfile={c.profile_id ?? id} creatorName={c.display_name} />
           </div>
         </div>
       </Card>

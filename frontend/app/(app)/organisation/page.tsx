@@ -15,14 +15,23 @@ const TYPES = [
   { value: "foreign", label: "Foreign entity" },
 ];
 
+const KINDS = [
+  { value: "company", label: "Established company" },
+  { value: "startup", label: "Startup" },
+  { value: "small_business", label: "Small business / MSME" },
+  { value: "solo_professional", label: "Solo professional or individual" },
+  { value: "ngo", label: "NGO / non-profit" },
+  { value: "agency", label: "Agency" },
+];
+
 export default function OrganisationPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({ queryKey: ["org"], queryFn: () => api<any>("/organisations/mine") });
-  const [f, setF] = useState({ legal_name: "", entity_type: "company", cin: "", pan: "", gstin: "", udyam: "", dpiit: "" });
+  const [f, setF] = useState({ legal_name: "", entity_type: "company", cin: "", pan: "", gstin: "", udyam: "", dpiit: "", brand_kind: "company" });
   useEffect(() => {
     const o = q.data?.organisation;
-    if (o) setF({ legal_name: o.legal_name, entity_type: o.entity_type, cin: o.cin ?? "", pan: o.pan ?? "", gstin: o.gstin ?? "", udyam: o.udyam ?? "", dpiit: o.dpiit ?? "" });
+    if (o) setF({ legal_name: o.legal_name, entity_type: o.entity_type, cin: o.cin ?? "", pan: o.pan ?? "", gstin: o.gstin ?? "", udyam: o.udyam ?? "", dpiit: o.dpiit ?? "", brand_kind: o.brand_kind ?? "company" });
   }, [q.data]);
   const save = useMutation({
     mutationFn: () => api("/organisations", { body: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v || null])) }),
@@ -38,7 +47,8 @@ export default function OrganisationPage() {
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card className="space-y-5 p-6">
           <Input label="Legal name" name="legal_name" value={f.legal_name} onChange={(e) => setF({ ...f, legal_name: e.target.value })} />
-          <Select label="Entity type" name="entity_type" value={f.entity_type} onChange={(e) => setF({ ...f, entity_type: e.target.value })} options={TYPES} />
+          <Select label="What best describes you" name="brand_kind" value={f.brand_kind} onChange={(e) => setF({ ...f, brand_kind: e.target.value })} options={KINDS} />
+          <Select label="Legal entity type" name="entity_type" value={f.entity_type} onChange={(e) => setF({ ...f, entity_type: e.target.value })} options={TYPES} />
           <div className="grid gap-4 sm:grid-cols-2">
             {f.entity_type === "company" && <Input label="CIN" name="cin" placeholder="U72900TG2020PTC123456" value={f.cin} onChange={(e) => setF({ ...f, cin: e.target.value })} />}
             {f.entity_type !== "foreign" && <Input label="PAN" name="pan" placeholder="ABCDE1234F" value={f.pan} onChange={(e) => setF({ ...f, pan: e.target.value })} />}

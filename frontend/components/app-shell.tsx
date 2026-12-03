@@ -8,7 +8,7 @@ import { useSession } from "@/components/providers";
 import { activeProfile, api, getSession, Session, setSession } from "@/lib/api";
 import { cx, StatusBadge } from "@/components/ui";
 
-const ROLE_LABEL: Record<string, string> = { business: "Business", creator: "Creator", lead: "Campaign lead", participant: "Participant", admin: "Admin" };
+const ROLE_LABEL: Record<string, string> = { business: "Brand", creator: "Creator", lead: "Campaign lead", participant: "Participant", admin: "Admin" };
 
 const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }[]> = {
   business: [

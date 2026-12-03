@@ -856,6 +856,57 @@ def t17_brand(page, s):
     assert html.ok and "F97362" in html.text()
 
 
+# ---------------- T19 ----------------
+@journey("T19", "Brand wording and type, invite from a creator profile, open-offer amount, mobile invite sheet")
+def t19_brand(page, s):
+    page.goto(WEB)
+    expect(page.get_by_role("button", name="Start as a brand")).to_be_visible()
+    seed_creators()
+    b = api_business("Neha Kapoor", "Millet Bites Foods")
+    brief = api_brief(b, title="Reels for our millet snack launch")
+    kiran = SEEDED["list"][0]
+    fresh = api_user("Arjun Mehta", ["business"])
+    browser_as(page, fresh, "business")
+    page.goto(f"{WEB}/organisation")
+    page.get_by_label("Legal name").fill("Arjun Design Studio")
+    page.get_by_label("What best describes you").select_option("solo_professional")
+    page.get_by_label("Legal entity type").select_option("foreign")
+    s.snap("Organisation: 'What best describes you' — company, startup, small business, solo professional, NGO, agency")
+    page.get_by_role("button", name="Submit for verification").click()
+    expect(page.get_by_text("Submitted for verification")).to_be_visible()
+    me = api_call(fresh, "GET", "/organisations/mine", profile=fresh["pids"]["business"])
+    assert me["organisation"]["brand_kind"] == "solo_professional"
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/creators/{kiran['pids']['creator']}")
+    page.get_by_test_id("invite-to-brief").click()
+    page.get_by_label("Brief").select_option(brief["id"])
+    page.get_by_label("Message to Kiran Varma").fill("Hi Kiran, would love 2 reels for our millet snack.")
+    s.snap("Creator profile: brand invites straight from the profile")
+    page.get_by_role("button", name="Send invitation").click()
+    expect(page.get_by_text("Invitation sent to Kiran Varma")).to_be_visible()
+    inv = api_call(kiran, "GET", "/invitations/mine", profile=kiran["pids"]["creator"])
+    mine = [i for i in inv["items"] if i["brief"]["title"] == "Reels for our millet snack launch"]
+    assert mine, "invitation from profile not received"
+    deal = api_call(kiran, "POST", f"/invitations/{mine[0]['id']}/respond", {"accept": True}, kiran["pids"]["creator"])["deal_id"]
+    api_call(kiran, "POST", f"/deals/{deal}/offers", {"amount": 1_800_000, "scope": "2 Instagram reels in Telugu", "due_on": "2030-01-15"}, kiran["pids"]["creator"])
+    page.goto(f"{WEB}/deals")
+    expect(page.get_by_text("₹18,000").first).to_be_visible()
+    s.snap("Deal Room list shows the open offer amount before terms are locked")
+    # phone width: invite sheet stays on screen; banner no longer covers the header
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{WEB}/briefs/{brief['id']}")
+    btn = page.get_by_role("button", name="Invite").first
+    btn.scroll_into_view_if_needed()
+    btn.click()
+    box = page.get_by_role("button", name="Send invitation").bounding_box()
+    assert box and box["x"] >= 0 and box["x"] + box["width"] <= 390, box
+    s.snap("Phone: invite message opens as a bottom sheet fully on screen")
+    page.goto(f"{WEB}/login")
+    page.get_by_label("Mobile number").fill(phone())
+    page.get_by_role("button", name="Send code").click()
+    expect(page.get_by_text("Development mode — your code is")).to_be_visible()
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])
