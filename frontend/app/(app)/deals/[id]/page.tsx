@@ -9,6 +9,7 @@ import { useDealSocket } from "@/lib/realtime";
 import { Badge, Button, Card, inr, Input, Skeleton, StatusBadge, Textarea, cx } from "@/components/ui";
 import { Milestones } from "@/components/features/milestones";
 import { RateDeal } from "@/components/features/rating";
+import { ResultsCard } from "@/components/features/results-card";
 
 const STEPS = ["negotiating", "terms_agreed", "funded", "in_progress", "completed"];
 const LABEL: Record<string, string> = { negotiating: "Negotiating", terms_agreed: "Terms agreed", funded: "Funded", in_progress: "In progress", completed: "Completed" };
@@ -52,6 +53,7 @@ export default function DealRoom({ params }: { params: Promise<{ id: string }> }
             <>
               <RateDeal d={d} />
               <Milestones d={d} />
+              {d.division === "a" && <ResultsCard dealId={id} isBrand={d.you === "owner"} />}
               <Terms t={d.terms} />
               <Offers d={d} />
             </>

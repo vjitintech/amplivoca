@@ -11,4 +11,5 @@ pub mod ownership;
 pub mod payments;
 pub mod profiles;
 pub mod reputation;
+pub mod tracking;
 pub mod verification;

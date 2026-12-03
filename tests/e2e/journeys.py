@@ -1,5 +1,6 @@
 """UI journeys per task, run with Playwright (headless Chrome). Prints one JSON line of results."""
 import re
+import httpx
 import json, sys, time, traceback, uuid
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -1134,6 +1135,39 @@ def t23_brand_verification(page, s):
     page.goto(f"{WEB}/dashboard")
     expect(page.get_by_text(re.compile("Re-verification overdue"))).to_be_visible()
     s.snap("Overdue re-check: the brand is told new briefs are paused until it's done")
+
+
+# ---------------- T25 ----------------
+@journey("T25", "Brand creates a tracked link and promo code; clicks and recorded sales show cost per order")
+def t25_results(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/deals/{deal}")
+    card = page.get_by_test_id("results")
+    card.get_by_label("Where should the link go?").fill("https://milletbites.example/launch")
+    s.snap("Brand sets up results tracking for the deal")
+    card.get_by_role("button", name="Create tracked link").click()
+    expect(page.get_by_text("Tracked link and promo code ready")).to_be_visible()
+    link = card.get_by_test_id("tracked-link").inner_text().strip()
+    code = card.get_by_test_id("promo-code").inner_text().strip()
+    for _ in range(4):
+        r = httpx.get(link, follow_redirects=False)
+        assert r.status_code == 302 and r.headers["location"] == "https://milletbites.example/launch"
+    card.get_by_label("Orders with this code").fill("40")
+    card.get_by_label("Revenue (₹)").fill("60000")
+    card.get_by_role("button", name="Record").click()
+    expect(page.get_by_text("Sales recorded")).to_be_visible()
+    expect(card.get_by_test_id("results-stats")).to_contain_text("4")
+    expect(card.get_by_test_id("unit-costs")).to_contain_text("cost per order ₹500")
+    expect(card.get_by_test_id("unit-costs")).to_contain_text("3×")
+    card.scroll_into_view_if_needed()
+    s.snap("Results: 4 clicks, 40 orders, ₹60,000 revenue — ₹500 per order, revenue 3× the fee")
+    browser_as(page, kiran, "creator")
+    page.goto(f"{WEB}/deals/{deal}")
+    expect(page.get_by_test_id("results").get_by_test_id("promo-code")).to_have_text(code)
+    expect(page.get_by_test_id("results")).to_contain_text("Put this link in your bio")
+    page.get_by_test_id("results").scroll_into_view_if_needed()
+    s.snap("Creator sees the same link and promo code to use in their content")
 
 
 def main():

@@ -1,0 +1,271 @@
+//! T25: results tracking. Each deal can get one tracked link (amplivoca short link that
+//! redirects to the brand's page) and one promo code. Clicks are counted without storing
+//! anything about the visitor; the brand records orders and revenue from its own store.
+use axum::{
+    extract::{Path, State},
+    http::{header, StatusCode},
+    response::{IntoResponse, Response},
+    Json,
+};
+use rand::Rng;
+use serde::Deserialize;
+use serde_json::{json, Value};
+use uuid::Uuid;
+
+use crate::{
+    audit,
+    auth::AuthCtx,
+    error::{AppError, AppResult},
+    routes::deal_room::load_deal,
+    state::AppState,
+};
+
+const ALPHA: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
+
+fn slug() -> String {
+    let mut r = rand::thread_rng();
+    (0..7)
+        .map(|_| ALPHA[r.gen_range(0..ALPHA.len())] as char)
+        .collect()
+}
+
+/// A readable promo code from the creator's name, e.g. KIRAN-7Q4.
+pub fn default_code(name: &str) -> String {
+    let base: String = name
+        .chars()
+        .filter(|c| c.is_ascii_alphabetic())
+        .take(8)
+        .collect::<String>()
+        .to_uppercase();
+    let base = if base.len() < 3 {
+        "AMPV".to_string()
+    } else {
+        base
+    };
+    let mut r = rand::thread_rng();
+    let tail: String = (0..3)
+        .map(|_| ALPHA[r.gen_range(0..ALPHA.len())] as char)
+        .collect::<String>()
+        .to_uppercase();
+    format!("{base}-{tail}")
+}
+
+pub fn valid_code(c: &str) -> bool {
+    (4..=20).contains(&c.len()) && c.chars().all(|x| x.is_ascii_alphanumeric() || x == '-')
+}
+
+async fn party(st: &AppState, ctx: &AuthCtx, deal: Uuid) -> AppResult<(bool, Uuid)> {
+    let d = load_deal(&st.db, deal, false)
+        .await
+        .map_err(|_| AppError::NotFound)?;
+    if d.owner != ctx.profile_id && d.provider != ctx.profile_id {
+        return Err(AppError::NotFound);
+    }
+    Ok((d.owner == ctx.profile_id, d.provider))
+}
+
+pub async fn results_json(st: &AppState, deal: Uuid) -> AppResult<Value> {
+    let t: Option<(String, String, String, i64)> = sqlx::query_as(
+        "SELECT slug, destination_url, promo_code, clicks FROM deal_tracking WHERE deal_id = $1",
+    )
+    .bind(deal)
+    .fetch_optional(&st.db)
+    .await?;
+    let (orders, revenue): (i64, i64) =
+        sqlx::query_as("SELECT COALESCE(sum(orders),0)::bigint, COALESCE(sum(revenue),0)::bigint FROM deal_sale WHERE deal_id = $1").bind(deal).fetch_one(&st.db).await?;
+    let cost: Option<i64> =
+        sqlx::query_scalar("SELECT sum(amount)::bigint FROM milestone WHERE deal_id = $1")
+            .bind(deal)
+            .fetch_one(&st.db)
+            .await?;
+    let sales: Vec<(Uuid, i32, i64, chrono::NaiveDate, String)> =
+        sqlx::query_as("SELECT id, orders, revenue, period_on, note FROM deal_sale WHERE deal_id = $1 ORDER BY period_on DESC, created_at DESC LIMIT 50")
+            .bind(deal)
+            .fetch_all(&st.db)
+            .await?;
+    let clicks = t.as_ref().map(|x| x.3).unwrap_or(0);
+    let per = |n: i64| cost.filter(|_| n > 0).map(|c| c / n);
+    Ok(json!({
+        "tracking": t.map(|(s, d, p, _)| json!({ "path": format!("/r/{s}"), "slug": s, "destination_url": d, "promo_code": p })),
+        "clicks": clicks, "orders": orders, "revenue": revenue, "cost": cost,
+        "cost_per_click": per(clicks), "cost_per_order": per(orders),
+        "return_on_spend": cost.filter(|c| *c > 0).map(|c| (revenue as f64 / c as f64 * 100.0).round() / 100.0),
+        "sales": sales.into_iter().map(|(id, o, r, d, n)| json!({ "id": id, "orders": o, "revenue": r, "period_on": d, "note": n })).collect::<Vec<_>>(),
+    }))
+}
+
+pub async fn get_results(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(deal): Path<Uuid>,
+) -> AppResult<Json<Value>> {
+    party(&st, &ctx, deal).await?;
+    Ok(Json(results_json(&st, deal).await?))
+}
+
+#[derive(Deserialize)]
+pub struct SetupReq {
+    pub destination_url: String,
+    pub promo_code: Option<String>,
+}
+
+pub async fn setup(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(deal): Path<Uuid>,
+    Json(r): Json<SetupReq>,
+) -> AppResult<Json<Value>> {
+    let (is_owner, provider) = party(&st, &ctx, deal).await?;
+    if !is_owner {
+        return Err(AppError::Forbidden(
+            "Only the brand sets up tracking for this deal.".into(),
+        ));
+    }
+    let url = r.destination_url.trim();
+    if !(url.starts_with("https://") || url.starts_with("http://"))
+        || url.contains(char::is_whitespace)
+        || url.len() > 500
+    {
+        return Err(AppError::Unprocessable(
+            "Destination must be a full link starting with https://".into(),
+        ));
+    }
+    let code = match r
+        .promo_code
+        .as_deref()
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+    {
+        Some(c) => {
+            let c = c.to_uppercase();
+            if !valid_code(&c) {
+                return Err(AppError::Unprocessable(
+                    "Promo code: 4 to 20 letters, numbers or hyphens.".into(),
+                ));
+            }
+            c
+        }
+        None => {
+            let name: String = sqlx::query_scalar("SELECT a.display_name FROM role_profile rp JOIN account a ON a.id = rp.account_id WHERE rp.id = $1")
+                .bind(provider)
+                .fetch_one(&st.db)
+                .await?;
+            default_code(&name)
+        }
+    };
+    let mut tx = st.db.begin().await?;
+    sqlx::query(
+        "INSERT INTO deal_tracking (deal_id, slug, destination_url, promo_code) VALUES ($1,$2,$3,$4)
+         ON CONFLICT (deal_id) DO UPDATE SET destination_url = $3, promo_code = $4",
+    )
+    .bind(deal)
+    .bind(slug())
+    .bind(url)
+    .bind(&code)
+    .execute(&mut *tx)
+    .await
+    .map_err(|e| match AppError::from(e) {
+        AppError::Conflict(_) => AppError::Conflict("That promo code is already used by another deal.".into()),
+        o => o,
+    })?;
+    audit::record(
+        &mut tx,
+        Some(ctx.account_id),
+        "tracking.setup",
+        &format!("deal:{deal}"),
+        json!({ "promo_code": code }),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(results_json(&st, deal).await?))
+}
+
+#[derive(Deserialize)]
+pub struct SaleReq {
+    pub orders: i32,
+    pub revenue: i64,
+    pub period_on: Option<chrono::NaiveDate>,
+    #[serde(default)]
+    pub note: String,
+}
+
+pub async fn record_sale(
+    State(st): State<AppState>,
+    ctx: AuthCtx,
+    Path(deal): Path<Uuid>,
+    Json(r): Json<SaleReq>,
+) -> AppResult<Json<Value>> {
+    let (is_owner, _) = party(&st, &ctx, deal).await?;
+    if !is_owner {
+        return Err(AppError::Forbidden(
+            "Only the brand records sales for this deal.".into(),
+        ));
+    }
+    if r.orders < 0 || r.revenue < 0 || (r.orders == 0 && r.revenue == 0) {
+        return Err(AppError::Unprocessable(
+            "Enter the number of orders and/or the revenue.".into(),
+        ));
+    }
+    if r.period_on
+        .is_some_and(|d| d > chrono::Utc::now().date_naive())
+    {
+        return Err(AppError::Unprocessable(
+            "The sales date cannot be in the future.".into(),
+        ));
+    }
+    let mut tx = st.db.begin().await?;
+    sqlx::query("INSERT INTO deal_sale (id, deal_id, recorded_by, orders, revenue, period_on, note) VALUES ($1,$2,$3,$4,$5,COALESCE($6, current_date),$7)")
+        .bind(Uuid::now_v7())
+        .bind(deal)
+        .bind(ctx.account_id)
+        .bind(r.orders)
+        .bind(r.revenue)
+        .bind(r.period_on)
+        .bind(r.note.trim().chars().take(200).collect::<String>())
+        .execute(&mut *tx)
+        .await?;
+    audit::record(
+        &mut tx,
+        Some(ctx.account_id),
+        "tracking.sale",
+        &format!("deal:{deal}"),
+        json!({ "orders": r.orders, "revenue": r.revenue }),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(results_json(&st, deal).await?))
+}
+
+/// Public short link: counts the click and redirects. Stores nothing about the visitor.
+pub async fn follow(State(st): State<AppState>, Path(s): Path<String>) -> Response {
+    let dest: Result<Option<String>, _> = sqlx::query_scalar(
+        "UPDATE deal_tracking SET clicks = clicks + 1 WHERE slug = $1 RETURNING destination_url",
+    )
+    .bind(&s)
+    .fetch_optional(&st.db)
+    .await;
+    match dest {
+        Ok(Some(url)) => (
+            StatusCode::FOUND,
+            [
+                (header::LOCATION, url),
+                (header::CACHE_CONTROL, "no-store".into()),
+            ],
+        )
+            .into_response(),
+        Ok(None) => (StatusCode::NOT_FOUND, "This link is not active.").into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn codes_from_names() {
+        let c = default_code("Kiran Varma");
+        assert!(c.starts_with("KIRANVAR-") && valid_code(&c), "{c}");
+        assert!(default_code("Jo").starts_with("AMPV-"));
+        assert!(!valid_code("ab") && !valid_code("SALE 10") && valid_code("SALE-10"));
+    }
+}

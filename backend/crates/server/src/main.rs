@@ -117,6 +117,10 @@ pub fn router(state: AppState) -> Router {
         .route("/admin/brands/{id}", get(routes::brands::admin_brand))
         .route("/admin/brands/{id}/items/{item}", axum::routing::put(routes::brands::set_item))
         .route("/admin/brands/{id}/recheck", post(routes::brands::complete_recheck))
+        .route("/deals/{id}/results", get(routes::tracking::get_results))
+        .route("/deals/{id}/tracking", post(routes::tracking::setup))
+        .route("/deals/{id}/sales", post(routes::tracking::record_sale))
+        .route("/r/{slug}", get(routes::tracking::follow))
         // @routes-end
         ;
 
