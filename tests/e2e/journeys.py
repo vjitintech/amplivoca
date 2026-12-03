@@ -1170,6 +1170,28 @@ def t25_results(page, s):
     s.snap("Creator sees the same link and promo code to use in their content")
 
 
+# ---------------- T26 ----------------
+@journey("T26", "Brand sees creator deals and customer campaigns in one Results view with cost per result")
+def t26_results_overview(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    bp = b["pids"]["business"]
+    t = api_call(b, "POST", f"/deals/{deal}/tracking", {"destination_url": "https://milletbites.example"}, bp)
+    for _ in range(5):
+        httpx.get(API + t["tracking"]["path"], follow_redirects=False)
+    api_call(b, "POST", f"/deals/{deal}/sales", {"orders": 40, "revenue": 6_000_000}, bp)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/dashboard")
+    page.get_by_role("link", name="Results").first.click()
+    expect(page).to_have_url(f"{WEB}/results")
+    expect(page.get_by_test_id("result-totals")).to_contain_text("₹500")
+    expect(page.get_by_test_id("roas")).to_contain_text("3×")
+    expect(page.get_by_test_id("best-creators")).to_contain_text("Kiran Varma")
+    expect(page.get_by_test_id("amplify-results")).to_contain_text("40")
+    s.snap("Results: spend, clicks, orders, revenue, cost per order and the best-performing creators")
+    page.get_by_test_id("pulse-results").scroll_into_view_if_needed()
+    s.snap("Customer campaigns (Pulse) in the same view: responses, rating and cost per response")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

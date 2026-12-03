@@ -18,6 +18,7 @@ const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }
     { href: "/briefs", label: "Briefs", icon: <Megaphone /> },
     { href: "/campaigns", label: "Campaigns", icon: <Users /> },
     { href: "/deals", label: "Deal Room", icon: <Handshake /> },
+    { href: "/results", label: "Results", icon: <BarChart3 /> },
     { href: "/organisation", label: "Organisation", icon: <Briefcase /> },
   ],
   creator: [
