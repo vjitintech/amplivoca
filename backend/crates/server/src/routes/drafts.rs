@@ -32,19 +32,23 @@ pub struct CheckReq {
 
 pub async fn check(_a: Authed, Json(r): Json<CheckReq>) -> Json<Value> {
     let d = disclosure::check(&r.caption);
-    Json(json!({ "disclosure": code(&d), "message": disclosure::message(&d) }))
+    let claims = domain::claims::check(&r.caption);
+    Json(
+        json!({ "disclosure": code(&d), "message": disclosure::message(&d), "claims": claims, "needs_proof": domain::claims::has_high(&claims) }),
+    )
 }
 
 async fn drafts_json(st: &AppState, deal: Uuid) -> AppResult<Value> {
     #[allow(clippy::type_complexity)]
-    let rows: Vec<(Uuid, i32, String, Option<String>, String, String, Option<String>, chrono::DateTime<chrono::Utc>, Option<chrono::DateTime<chrono::Utc>>)> =
-        sqlx::query_as("SELECT id, version, caption, preview_url, disclosure, status, reviewer_note, created_at, decided_at FROM content_draft WHERE deal_id = $1 ORDER BY version DESC")
+    let rows: Vec<(Uuid, i32, String, Option<String>, String, String, Option<String>, chrono::DateTime<chrono::Utc>, Option<chrono::DateTime<chrono::Utc>>, Value, bool)> =
+        sqlx::query_as("SELECT id, version, caption, preview_url, disclosure, status, reviewer_note, created_at, decided_at, claims, claims_ack FROM content_draft WHERE deal_id = $1 ORDER BY version DESC")
             .bind(deal)
             .fetch_all(&st.db)
             .await?;
     Ok(
-        json!({ "items": rows.into_iter().map(|(id, v, c, u, d, s, n, at, dec)| json!({
+        json!({ "items": rows.into_iter().map(|(id, v, c, u, d, s, n, at, dec, claims, ack)| json!({
         "id": id, "version": v, "caption": c, "preview_url": u, "disclosure": d, "status": s, "reviewer_note": n, "created_at": at, "decided_at": dec,
+        "needs_proof": claims.as_array().is_some_and(|a| a.iter().any(|f| f["severity"] == "high")), "claims": claims, "claims_ack": ack,
         "disclosure_message": disclosure::message(&match d.as_str() { "ok" => Disclosure::Ok, "late" => Disclosure::Late, _ => Disclosure::Missing }),
     })).collect::<Vec<_>>() }),
     )
@@ -128,13 +132,15 @@ pub async fn submit(
     .bind(deal)
     .fetch_one(&mut *tx)
     .await?;
-    sqlx::query("INSERT INTO content_draft (id, deal_id, version, caption, preview_url, disclosure) VALUES ($1,$2,$3,$4,$5,$6)")
+    let claims = serde_json::to_value(domain::claims::check(caption)).unwrap_or(json!([]));
+    sqlx::query("INSERT INTO content_draft (id, deal_id, version, caption, preview_url, disclosure, claims) VALUES ($1,$2,$3,$4,$5,$6,$7)")
         .bind(Uuid::now_v7())
         .bind(deal)
         .bind(v)
         .bind(caption)
         .bind(url)
         .bind(code(&d))
+        .bind(&claims)
         .execute(&mut *tx)
         .await?;
     audit::record(
@@ -154,6 +160,9 @@ pub struct ReviewReq {
     pub approve: bool,
     #[serde(default)]
     pub note: String,
+    /// T35: the brand confirms it holds proof for any high-risk claim flagged in the caption.
+    #[serde(default)]
+    pub claims_ack: bool,
 }
 
 pub async fn review(
@@ -162,12 +171,16 @@ pub async fn review(
     Path(id): Path<Uuid>,
     Json(r): Json<ReviewReq>,
 ) -> AppResult<Json<Value>> {
-    let row: Option<(Uuid, String, String)> =
-        sqlx::query_as("SELECT deal_id, status, disclosure FROM content_draft WHERE id = $1")
-            .bind(id)
-            .fetch_optional(&st.db)
-            .await?;
-    let (deal, status, disc) = row.ok_or(AppError::NotFound)?;
+    let row: Option<(Uuid, String, String, Value)> = sqlx::query_as(
+        "SELECT deal_id, status, disclosure, claims FROM content_draft WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_optional(&st.db)
+    .await?;
+    let (deal, status, disc, claims) = row.ok_or(AppError::NotFound)?;
+    let high = claims
+        .as_array()
+        .is_some_and(|a| a.iter().any(|f| f["severity"] == "high"));
     let (is_owner, _) = party(&st, &ctx, deal).await?;
     if !is_owner {
         return Err(AppError::Forbidden("Only the brand reviews drafts.".into()));
@@ -180,6 +193,9 @@ pub async fn review(
     if r.approve && disc != "ok" {
         return Err(AppError::Unprocessable("This draft can't be approved until the ad label is clearly visible at the start. Ask for changes instead.".into()));
     }
+    if r.approve && high && !r.claims_ack {
+        return Err(AppError::Unprocessable("This caption makes a high-risk claim (see the flags). Confirm you hold proof for it, or ask for changes.".into()));
+    }
     if !r.approve && r.note.trim().chars().count() < 5 {
         return Err(AppError::Unprocessable(
             "Say what should change (at least 5 characters).".into(),
@@ -191,10 +207,11 @@ pub async fn review(
         "changes_requested"
     };
     let mut tx = st.db.begin().await?;
-    sqlx::query("UPDATE content_draft SET status = $2, reviewer_note = NULLIF($3,''), decided_at = now() WHERE id = $1")
+    sqlx::query("UPDATE content_draft SET status = $2, reviewer_note = NULLIF($3,''), decided_at = now(), claims_ack = $4 WHERE id = $1")
         .bind(id)
         .bind(next)
         .bind(r.note.trim())
+        .bind(r.approve && high && r.claims_ack)
         .execute(&mut *tx)
         .await?;
     audit::record(

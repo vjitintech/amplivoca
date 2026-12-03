@@ -23,7 +23,7 @@ pub async fn trust_json(st: &AppState, profile: Uuid) -> AppResult<Value> {
                 ELSE (SELECT count(*) FROM verification_item i JOIN organisation o ON o.id = i.org_id WHERE o.owner_profile = $1 AND i.status = 'verified')
                    + (SELECT count(*) FROM brand_link l JOIN organisation o ON o.id = l.org_id WHERE o.owner_profile = $1 AND l.ownership = 'verified') END,
            (SELECT count(*) FROM d WHERE status = 'completed'),
-           (SELECT count(*) FROM d WHERE status = 'cancelled'),
+           (SELECT count(*) FROM d WHERE status = 'cancelled') + (SELECT count(*) FROM live_post lp JOIN d ON d.id = lp.deal_id WHERE NOT d.owner AND lp.status = 'taken_down'),
            (SELECT count(*) FROM milestone m JOIN d ON d.id = m.deal_id WHERE m.status = 'released'),
            (SELECT count(*) FROM dispute x JOIN milestone m ON m.id = x.milestone_id JOIN d ON d.id = m.deal_id),
            (SELECT count(*) FROM dispute x JOIN milestone m ON m.id = x.milestone_id JOIN d ON d.id = m.deal_id

@@ -8,6 +8,7 @@ pub mod drafts;
 pub mod health;
 pub mod identity;
 pub mod invoices;
+pub mod live_posts;
 pub mod media;
 pub mod ownership;
 pub mod payments;

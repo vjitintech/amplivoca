@@ -1,4 +1,5 @@
 "use client";
+import { LivePosts } from "@/components/features/live-posts";
 import { TrustBadge } from "@/components/features/trust-badge";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
@@ -58,6 +59,7 @@ export default function DealRoom({ params }: { params: Promise<{ id: string }> }
               <RateDeal d={d} />
               <Milestones d={d} />
               {d.division === "a" && <Drafts dealId={id} isBrand={d.you === "owner"} />}
+              {d.division === "a" && <LivePosts dealId={id} isBrand={d.you === "owner"} />}
               {d.division === "a" && <ResultsCard dealId={id} isBrand={d.you === "owner"} />}
               <Terms t={d.terms} />
               <Offers d={d} />
