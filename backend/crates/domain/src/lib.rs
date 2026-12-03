@@ -6,6 +6,7 @@ pub mod claims;
 pub mod contact;
 pub mod deal;
 pub mod disclosure;
+pub mod growth;
 pub mod gst;
 pub mod keywords;
 pub mod ledger;

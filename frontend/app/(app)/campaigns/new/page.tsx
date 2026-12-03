@@ -43,6 +43,11 @@ export default function NewCampaign() {
   const [budget, setBudget] = useState<any>(null);
   const [study, setStudy] = useState({ type: "", brand: "", exposure_url: "", exposure_note: "", stimulus: "", variant_a_url: "", variant_b_url: "" });
   const [proof, setProof] = useState("");
+  useEffect(() => {
+    const qp = new URLSearchParams(window.location.search);
+    const t = qp.get("study");
+    if (t) setStudy((s) => ({ ...s, type: t, exposure_url: qp.get("url") ?? "", brand: qp.get("brand") ?? "" }));
+  }, []);
   const setS = (k: keyof typeof study) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setStudy({ ...study, [k]: e.target.value });
   useEffect(() => {
     const t = setTimeout(() => {

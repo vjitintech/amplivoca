@@ -5,6 +5,7 @@ pub mod disputes;
 pub mod division_a;
 pub mod division_b;
 pub mod drafts;
+pub mod growth;
 pub mod health;
 pub mod identity;
 pub mod invoices;

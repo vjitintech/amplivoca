@@ -142,6 +142,8 @@ pub fn router(state: AppState) -> Router {
         .route("/wallet/top-up", post(routes::wallet::top_up))
         .route("/wallet/withdraw", post(routes::wallet::withdraw))
         .route("/wallet/claim-refunds", post(routes::wallet::claim_refunds))
+        .route("/growth", get(routes::growth::get))
+        .route("/growth/brief-draft", get(routes::growth::brief_draft))
         // @routes-end
         ;
 

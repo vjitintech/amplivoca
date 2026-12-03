@@ -1531,6 +1531,33 @@ def t37_wallet(page, s):
     s.snap("Wallet history: top-up and the milestone payment, balance ₹2,640 left")
 
 
+@journey("T38", "Growth loop: brand sees the next step, drafts a creator brief from real customer feedback")
+def t38_growth(page, s):
+    b, lead, cid = api_recruiting(target=8, study={"type": "taste", "brand": "Ragi Crunch Bar"})
+    bp, lp = b["pids"]["business"], lead["pids"]["lead"]
+    api_call(b, "POST", f"/campaigns/{cid}/fund-incentives", {}, bp)
+    notes = ["Crunchy and filling, great after a run", "Crunchy, not too sweet, filling", "Loved the jaggery taste, crunchy", "Filling snack for kids", "Jaggery sweetness is just right"]
+    for i, n in enumerate(notes):
+        d = api_participant(f"Loop {i}")
+        pp = d["pids"]["participant"]
+        part = api_call(d, "POST", f"/campaigns/{cid}/participations", {"device_fingerprint": uuid.uuid4().hex}, pp)
+        api_call(d, "POST", f"/participations/{part['id']}/consent", {}, pp)
+        api_call(d, "POST", f"/participations/{part['id']}/submit", {"rating": 4, "what_worked": n, "what_to_improve": "A little dry and the pack is hard to open",
+                 "evidence": f"Tasted {uuid.uuid4().hex[:6]}", "study_answers": {"liking": 4, "taste": 4, "sweetness": "Just right", "salt": "Just right", "texture": "Just right", "intent": 4}}, pp)
+        api_call(lead, "POST", f"/participations/{part['id']}/verify", {"approve": True}, lp)
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/dashboard")
+    expect(page.get_by_test_id("growth-mini")).to_contain_text("Next:")
+    page.goto(f"{WEB}/growth")
+    expect(page.get_by_test_id("growth-learn")).to_have_attribute("data-state", "done")
+    expect(page.get_by_test_id("growth-brief")).to_have_attribute("data-state", "next")
+    s.snap("Growth loop: step 1 done from the taste study; next is a creator brief built from what customers said")
+    page.get_by_test_id("growth-brief").get_by_role("link").click()
+    expect(page.get_by_test_id("from-feedback")).to_contain_text("Drafted from 5 checked customer answers")
+    expect(page.get_by_label("Title")).to_have_value("Creator content for Ragi Crunch Bar")
+    s.snap("Brief drafted from feedback: liked themes become keywords; the main concern is called out honestly")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

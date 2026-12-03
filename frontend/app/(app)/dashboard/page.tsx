@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { GrowthLoop } from "@/components/features/growth-loop";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { ArrowRight, BellRing, CheckCircle2, Circle, PartyPopper } from "lucide-react";
@@ -22,6 +23,7 @@ export default function Dashboard() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
       ) : (
         <>
+          {p.role === "business" && <GrowthLoop compact />}
           <div className={cx("grid grid-cols-2 gap-3 sm:gap-4", q.data.stats.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")} data-testid="stats">
             {q.data.stats.map((s: any, i: number) => (
               <motion.div key={s.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05, duration: 0.35 }}>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/features/avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Receipt, Wallet as WalletIcon, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
+import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Receipt, Repeat, Wallet as WalletIcon, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { NotificationBell } from "@/components/features/notification-bell";
 import { useSession } from "@/components/providers";
@@ -15,6 +15,7 @@ const ROLE_LABEL: Record<string, string> = { business: "Brand", creator: "Creato
 const NAV: Record<string, { href: string; label: string; icon: React.ReactNode }[]> = {
   business: [
     { href: "/dashboard", label: "Overview", icon: <LayoutDashboard /> },
+    { href: "/growth", label: "Growth loop", icon: <Repeat /> },
     { href: "/creators", label: "Find creators", icon: <Search /> },
     { href: "/briefs", label: "Briefs", icon: <Megaphone /> },
     { href: "/campaigns", label: "Campaigns", icon: <Users /> },
