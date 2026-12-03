@@ -34,7 +34,7 @@ export default function Invitations() {
                     <div className="text-[12.5px] font-semibold uppercase tracking-wider text-brand-700">{i.from}</div>
                     <h3 className="mt-1 font-display text-[19px] font-semibold">{i.brief.title}</h3>
                     <p className="mt-1 text-[14px] text-slate-600">{i.brief.objective}</p>
-                    <div className="mt-3 flex flex-wrap items-center gap-2"><Badge tone="brand" className="capitalize">{i.brief.category}</Badge>{i.brief.platforms.map((p: string) => <Badge key={p} className="capitalize">{p}</Badge>)}<span className="text-[13px] font-medium tabular text-slate-700">{inr(i.brief.budget_min)} – {inr(i.brief.budget_max)}</span></div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">{(i.brief.keywords?.length ? i.brief.keywords.slice(0, 4) : [i.brief.category]).map((k: string) => <Badge key={k} tone="brand">{k}</Badge>)}{i.brief.platforms.map((p: string) => <Badge key={p} className="capitalize">{p}</Badge>)}<span className="text-[13px] font-medium tabular text-slate-700">{inr(i.brief.budget_min)} – {inr(i.brief.budget_max)}</span></div>
                     {i.message && <blockquote className="mt-4 rounded-xl border-l-4 border-brand-300 bg-canvas px-4 py-2.5 text-[14px] italic text-slate-700">&ldquo;{i.message}&rdquo;</blockquote>}
                   </div>
                   <div className="flex flex-col items-end gap-3">

@@ -19,7 +19,7 @@ export default function Briefs() {
               <Card className="h-full p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
                 <div className="flex items-start justify-between gap-3"><h3 className="font-display text-[17px] font-semibold">{b.title}</h3><StatusBadge status={b.status} /></div>
                 <p className="mt-1 line-clamp-2 text-[13.5px] text-muted">{b.objective}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5"><Badge tone="brand" className="capitalize">{b.category}</Badge>{b.platforms.map((p: string) => <Badge key={p} className="capitalize">{p}</Badge>)}{b.visibility === "private" && <Badge tone="amber">Private</Badge>}</div>
+                <div className="mt-3 flex flex-wrap gap-1.5">{(b.keywords?.length ? b.keywords.slice(0, 4) : [b.category]).map((k: string) => <Badge key={k} tone="brand">{k}</Badge>)}{b.platforms.map((p: string) => <Badge key={p} className="capitalize">{p}</Badge>)}{b.visibility === "private" && <Badge tone="amber">Private</Badge>}</div>
                 <div className="mt-4 text-[13px] text-slate-600 tabular">{inr(b.budget_min)} – {inr(b.budget_max)}</div>
               </Card>
             </Link>

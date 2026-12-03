@@ -37,40 +37,25 @@ pub async fn dashboard(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Js
     let approved = ctx.verification == "approved";
     let (stats, actions, setup) = match ctx.role.as_str() {
         "business" => {
-            let org = count(
-                &st,
-                "SELECT count(*) FROM organisation WHERE owner_profile = $1",
-                p,
-            )
-            .await?;
-            let briefs = count(
-                &st,
-                "SELECT count(*) FROM brief WHERE owner_profile = $1 AND status = 'open'",
-                p,
-            )
-            .await?;
-            let deals = count(&st, "SELECT count(*) FROM deal WHERE owner_profile = $1 AND status NOT IN ('completed','cancelled')", p).await?;
-            let camps = count(&st, "SELECT count(*) FROM campaign WHERE owner_profile = $1 AND status IN ('published','lead_selected','recruiting','live')", p).await?;
-            let review = count(&st, "SELECT count(*) FROM milestone m JOIN deal d ON d.id = m.deal_id WHERE d.owner_profile = $1 AND m.status = 'submitted'", p).await?;
-            let to_fund = count(&st, "SELECT count(*) FROM milestone m JOIN deal d ON d.id = m.deal_id WHERE d.owner_profile = $1 AND m.status = 'pending'", p).await?;
-            let apps = count(&st, "SELECT count(*) FROM lead_application la JOIN campaign c ON c.id = la.campaign_id WHERE c.owner_profile = $1 AND c.status = 'published' AND la.status = 'applied'", p).await?;
-            let offers = count(&st, "SELECT count(*) FROM offer o JOIN deal d ON d.id = o.deal_id WHERE d.owner_profile = $1 AND o.status = 'open' AND o.from_profile <> $1", p).await?;
-            let any_campaign = count(
-                &st,
-                "SELECT count(*) FROM campaign WHERE owner_profile = $1",
-                p,
-            )
-            .await?;
-            let any_brief = count(
-                &st,
-                "SELECT count(*) FROM brief WHERE owner_profile = $1",
-                p,
-            )
-            .await?;
-            let spent: Option<i64> = sqlx::query_scalar(
-                "SELECT sum(e.credit)::bigint FROM ledger_entry e WHERE e.account LIKE 'payable:%' AND e.txn_id IN (
-                   SELECT t.id FROM ledger_txn t WHERE t.reference IN (SELECT 'milestone:' || m.id FROM milestone m JOIN deal d ON d.id = m.deal_id WHERE d.owner_profile = $1)
-                   OR t.reference IN (SELECT 'participation:' || x.id FROM participation x JOIN campaign c ON c.id = x.campaign_id WHERE c.owner_profile = $1))",
+            // One round trip for every figure on the brand dashboard.
+            #[allow(clippy::type_complexity)]
+            let (org, briefs, deals, camps, review, to_fund, apps, offers, any_campaign, any_brief, spent): (
+                i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, Option<i64>,
+            ) = sqlx::query_as(
+                "SELECT
+                   (SELECT count(*) FROM organisation WHERE owner_profile = $1),
+                   (SELECT count(*) FROM brief WHERE owner_profile = $1 AND status = 'open'),
+                   (SELECT count(*) FROM deal WHERE owner_profile = $1 AND status NOT IN ('completed','cancelled')),
+                   (SELECT count(*) FROM campaign WHERE owner_profile = $1 AND status IN ('published','lead_selected','recruiting','live')),
+                   (SELECT count(*) FROM milestone m JOIN deal d ON d.id = m.deal_id WHERE d.owner_profile = $1 AND m.status = 'submitted'),
+                   (SELECT count(*) FROM milestone m JOIN deal d ON d.id = m.deal_id WHERE d.owner_profile = $1 AND m.status = 'pending'),
+                   (SELECT count(*) FROM lead_application la JOIN campaign c ON c.id = la.campaign_id WHERE c.owner_profile = $1 AND c.status = 'published' AND la.status = 'applied'),
+                   (SELECT count(*) FROM offer o JOIN deal d ON d.id = o.deal_id WHERE d.owner_profile = $1 AND o.status = 'open' AND o.from_profile <> $1),
+                   (SELECT count(*) FROM campaign WHERE owner_profile = $1),
+                   (SELECT count(*) FROM brief WHERE owner_profile = $1),
+                   (SELECT sum(e.credit)::bigint FROM ledger_entry e WHERE e.account LIKE 'payable:%' AND e.txn_id IN (
+                      SELECT t.id FROM ledger_txn t WHERE t.reference IN (SELECT 'milestone:' || m.id FROM milestone m JOIN deal d ON d.id = m.deal_id WHERE d.owner_profile = $1)
+                      OR t.reference IN (SELECT 'participation:' || x.id FROM participation x JOIN campaign c ON c.id = x.campaign_id WHERE c.owner_profile = $1)))",
             )
             .bind(p)
             .fetch_one(&st.db)

@@ -62,6 +62,11 @@ pub async fn put_creator(
     Json(r): Json<CreatorUpdate>,
 ) -> AppResult<Json<Value>> {
     ctx.require(&["creator"])?;
+    let kw = domain::keywords::normalise(&r.tags);
+    let kw_problems = domain::keywords::problems(&kw, 0);
+    if !kw_problems.is_empty() {
+        return Err(AppError::Unprocessable(kw_problems.join(" ")));
+    }
     if r.bio.trim().len() > 1200 {
         return Err(AppError::Unprocessable(
             "Bio must be 1,200 characters or fewer.".into(),
@@ -93,7 +98,7 @@ pub async fn put_creator(
     )
     .bind(ctx.profile_id)
     .bind(r.bio.trim())
-    .bind(clean_list(r.tags, 12))
+    .bind(&kw)
     .bind(clean_list(r.languages, 8))
     .bind(r.city.map(|c| c.trim().to_string()).filter(|c| !c.is_empty()))
     .bind(r.state.map(|c| c.trim().to_string()).filter(|c| !c.is_empty()))
@@ -250,7 +255,8 @@ pub async fn suggest_tags(_a: Authed, Json(r): Json<SuggestReq>) -> AppResult<Js
 
 pub async fn categories() -> Json<Value> {
     Json(
-        json!({ "categories": domain::tagging::all_categories(), "platforms": PLATFORMS, "formats": FORMATS }),
+        json!({ "categories": domain::tagging::all_categories(), "platforms": PLATFORMS, "formats": FORMATS,
+                "broad_keywords": domain::keywords::broad_examples(), "max_keywords": domain::keywords::MAX_KEYWORDS }),
     )
 }
 

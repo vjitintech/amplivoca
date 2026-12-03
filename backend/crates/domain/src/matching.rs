@@ -24,6 +24,8 @@ pub const DEFAULT_WEIGHTS: Weights = Weights {
 
 pub struct BriefSpec<'a> {
     pub category: &'a str,
+    /// Free keywords written by the brand. When present they replace the category check.
+    pub keywords: &'a [String],
     pub cities: &'a [String],
     pub platforms: &'a [String],
     pub formats: &'a [String],
@@ -65,7 +67,11 @@ fn share(want: &[String], have: impl Fn(&str) -> bool) -> f64 {
 }
 
 pub fn score(b: &BriefSpec, c: &CreatorSpec, w: &Weights) -> MatchResult {
-    let cat = if c.tags.iter().any(|t| t == b.category) {
+    let (kw_score, kw_matched) = crate::keywords::overlap(b.keywords, c.tags);
+    let use_kw = !b.keywords.is_empty();
+    let cat = if use_kw {
+        kw_score
+    } else if c.tags.iter().any(|t| t == b.category) {
         1.0
     } else if c.tags.iter().any(|t| related(t, b.category)) {
         0.5
@@ -103,6 +109,11 @@ pub fn score(b: &BriefSpec, c: &CreatorSpec, w: &Weights) -> MatchResult {
         Factor {
             key: "category",
             label: match cat {
+                _ if use_kw && kw_matched.is_empty() => "No overlap with your keywords".into(),
+                x if use_kw && x >= 0.99 => {
+                    format!("Matches all your keywords: {}", kw_matched.join(", "))
+                }
+                _ if use_kw => format!("Matches: {}", kw_matched.join(", ")),
                 x if x >= 1.0 => format!("Creates {} content", b.category),
                 x if x > 0.0 => format!("Related to {}", b.category),
                 _ => format!("No {} content listed", b.category),
@@ -216,6 +227,7 @@ mod tests {
         let (cities, plats, fmts) = (s(&["hyderabad"]), s(&["instagram"]), s(&["reel"]));
         let b = BriefSpec {
             category: "technology",
+            keywords: &[],
             cities: &cities,
             platforms: &plats,
             formats: &fmts,
@@ -245,6 +257,7 @@ mod tests {
         let empty: Vec<String> = vec![];
         let b = BriefSpec {
             category: "technology",
+            keywords: &[],
             cities: &empty,
             platforms: &empty,
             formats: &empty,
@@ -274,6 +287,7 @@ mod tests {
         let empty: Vec<String> = vec![];
         let b = BriefSpec {
             category: "business",
+            keywords: &[],
             cities: &cities,
             platforms: &plats,
             formats: &empty,
@@ -302,6 +316,7 @@ mod tests {
         let empty: Vec<String> = vec![];
         let b = BriefSpec {
             category: "x",
+            keywords: &[],
             cities: &empty,
             platforms: &empty,
             formats: &empty,
@@ -319,5 +334,38 @@ mod tests {
         };
         let r = score(&b, &c, &DEFAULT_WEIGHTS);
         assert!(r.score <= 100);
+    }
+
+    #[test]
+    fn brand_keywords_drive_the_topic_factor() {
+        let kws = s(&["millet snacks", "telugu"]);
+        let b = BriefSpec {
+            category: "general",
+            keywords: &kws,
+            cities: &[],
+            platforms: &[],
+            formats: &[],
+            budget_min: 1,
+            budget_max: 10,
+        };
+        let good = s(&["healthy millet recipes", "telugu cooking"]);
+        let bad = s(&["car reviews"]);
+        let mk = |t: &'static [String]| CreatorSpec {
+            tags: t,
+            city: None,
+            platforms: &[],
+            formats: &[],
+            engagement_rate: Some(4.0),
+            rate_min: Some(1),
+            rate_max: Some(10),
+        };
+        let g: &'static [String] = Box::leak(good.into_boxed_slice());
+        let x: &'static [String] = Box::leak(bad.into_boxed_slice());
+        let rg = score(&b, &mk(g), &DEFAULT_WEIGHTS);
+        let rb = score(&b, &mk(x), &DEFAULT_WEIGHTS);
+        assert!(rg.score > rb.score);
+        assert!(rg.reasons.iter().any(|r| r.contains("millet snacks")));
+        let f = rb.factors.iter().find(|f| f.key == "category").unwrap();
+        assert_eq!(f.label, "No overlap with your keywords");
     }
 }

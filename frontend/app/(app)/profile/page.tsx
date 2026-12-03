@@ -1,7 +1,8 @@
 "use client";
+import { KeywordInput, CREATOR_GUIDE } from "@/components/features/keyword-input";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Sparkles, Wand2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useSession, useToast } from "@/components/providers";
 import { activeProfile, api, ApiError } from "@/lib/api";
 import { Badge, Button, Card, EmptyState, Input, PageHeader, ProvenanceBadge, Select, Skeleton, Textarea, StatusBadge } from "@/components/ui";
@@ -25,7 +26,6 @@ function CreatorProfile() {
   const meta = useQuery({ queryKey: ["meta"], queryFn: () => api<Meta>("/meta/categories") });
   const me = useQuery({ queryKey: ["creator-me"], queryFn: () => api<any>("/creators/me") });
   const [f, setF] = useState({ bio: "", tags: [] as string[], languages: "", city: "", state: "", formats: [] as string[], rate_min: "", rate_max: "", engagement_rate: "", available: true });
-  const [suggested, setSuggested] = useState<string[]>([]);
 
   useEffect(() => {
     const d = me.data;
@@ -44,11 +44,6 @@ function CreatorProfile() {
     onError: (e) => toast("err", (e as ApiError).message),
   });
 
-  async function suggest() {
-    const r = await api<{ tags: string[] }>("/ai/suggest-tags", { body: { text: f.bio } });
-    setSuggested(r.tags.filter((t) => !f.tags.includes(t)));
-    if (!r.tags.length) toast("err", "Add a few words about your content to get suggestions.");
-  }
 
   if (me.isLoading || meta.isLoading) return <div className="space-y-4"><Skeleton className="h-10 w-64" /><Skeleton className="h-96" /></div>;
   const exists = me.data && me.data.exists !== false;
@@ -60,24 +55,8 @@ function CreatorProfile() {
         <Card className="space-y-6 p-6">
           <div>
             <Textarea label="About you and your content" name="bio" rows={4} placeholder="e.g. I review budget smartphones and teach coding basics in Telugu for college students in Hyderabad." value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />
-            <div className="mt-2 flex items-center gap-3">
-              <Button type="button" variant="secondary" size="sm" onClick={suggest}><Wand2 className="h-4 w-4" /> Suggest tags</Button>
-              {suggested.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5" data-testid="suggested-tags">
-                  <span className="text-[12.5px] text-muted">Suggested:</span>
-                  {suggested.map((t) => (
-                    <button key={t} type="button" onClick={() => { setF({ ...f, tags: [...f.tags, t] }); setSuggested(suggested.filter((x) => x !== t)); }} className="rounded-full bg-amber-50 px-2.5 py-1 text-[12.5px] font-medium capitalize text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100">
-                      <Sparkles className="mr-1 inline h-3 w-3" />{t}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
-          <div>
-            <div className="mb-2 text-[13px] font-medium text-slate-700">Categories</div>
-            <ChipPicker options={meta.data!.categories} value={f.tags} onChange={(tags) => setF({ ...f, tags })} testid="tag-picker" />
-          </div>
+          <KeywordInput label="Your niche keywords" value={f.tags} onChange={(tags) => setF({ ...f, tags })} guide={CREATOR_GUIDE} testid="tag-picker" />
           <div>
             <div className="mb-2 text-[13px] font-medium text-slate-700">Content formats</div>
             <ChipPicker options={meta.data!.formats} value={f.formats} onChange={(formats) => setF({ ...f, formats })} />

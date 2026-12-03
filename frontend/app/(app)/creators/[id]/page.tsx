@@ -36,7 +36,7 @@ export default function CreatorView({ params }: { params: Promise<{ id: string }
         <Card className="p-6">
           <h2 className="font-display text-[18px] font-semibold">About</h2>
           <p className="mt-2 text-[15px] leading-7 text-slate-700">{c.bio}</p>
-          <div className="mt-4 flex flex-wrap gap-2">{c.tags.map((t: string) => <Badge key={t} tone="brand" className="capitalize">{t}</Badge>)}</div>
+          <div className="mt-4 flex flex-wrap gap-2">{c.tags.map((t: string) => <Badge key={t} tone="brand">{t}</Badge>)}</div>
           <h3 className="mt-6 text-[13px] font-semibold uppercase tracking-wider text-muted">Formats</h3>
           <div className="mt-2 flex flex-wrap gap-2">{c.formats.map((t: string) => <Badge key={t} className="capitalize">{t.replace("_", " ")}</Badge>)}</div>
           <div className="mt-6 grid grid-cols-2 gap-4 rounded-2xl bg-canvas p-4">

@@ -26,7 +26,6 @@ export default function Creators() {
           <Search className="pointer-events-none absolute left-3.5 top-[38px] h-4 w-4 text-muted" />
           <Input label="Search" name="q" placeholder="Name, topic or keyword" className="pl-10" value={f.q} onChange={(e) => set("q", e.target.value)} />
         </div>
-        <Select label="Category" name="category" value={f.category} onChange={(e) => set("category", e.target.value)} options={[{ value: "", label: "All" }, ...(meta.data?.categories ?? []).map((c: string) => ({ value: c, label: c[0].toUpperCase() + c.slice(1) }))]} />
         <Input label="City" name="city" placeholder="Any" value={f.city} onChange={(e) => set("city", e.target.value)} />
         <Select label="Platform" name="platform" value={f.platform} onChange={(e) => set("platform", e.target.value)} options={[{ value: "", label: "Any" }, { value: "instagram", label: "Instagram" }, { value: "youtube", label: "YouTube" }, { value: "linkedin", label: "LinkedIn" }, { value: "x", label: "X" }]} />
         <Select label="Audience size" name="band" value={f.band} onChange={(e) => set("band", e.target.value)} options={[{ value: "", label: "Any" }, { value: "nano", label: "Nano (<10K)" }, { value: "micro", label: "Micro (10K–100K)" }, { value: "mid", label: "Mid (100K–500K)" }, { value: "macro", label: "Macro (500K–1M)" }, { value: "mega", label: "Mega (1M+)" }]} />

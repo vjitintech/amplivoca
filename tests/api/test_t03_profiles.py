@@ -15,7 +15,7 @@ def creator():
 
 def test_creator_profile_saved_and_normalised():
     c, b = creator()
-    assert b["tags"] == ["coding", "technology"]  # lower-cased, de-duplicated, sorted
+    assert sorted(b["tags"]) == ["coding", "technology"]  # lower-cased, de-duplicated (T20: writer's order kept)
     assert b["languages"] == ["english", "telugu"] and b["engagement_rate"] == 4.2
     assert b["verification_status"] == "pending" and b["socials"] == []
 

@@ -21,7 +21,7 @@ export function CreatorCard({ c, footer, aside }: { c: any; footer?: React.React
       </div>
       <p className="mt-3 line-clamp-2 text-[13.5px] text-slate-600">{c.bio}</p>
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {c.tags.slice(0, 4).map((t: string) => <Badge key={t} tone="brand" className="capitalize">{t}</Badge>)}
+        {c.tags.slice(0, 4).map((t: string) => <Badge key={t} tone="brand">{t}</Badge>)}
       </div>
       <div className="mt-4 flex-1" />
       <div className="grid grid-cols-3 gap-2 rounded-xl bg-canvas p-3 text-center">

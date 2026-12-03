@@ -17,7 +17,10 @@ use crate::{
 pub struct BriefReq {
     pub title: String,
     pub objective: String,
-    pub category: String,
+    #[serde(default)]
+    pub category: Option<String>,
+    #[serde(default)]
+    pub keywords: Vec<String>,
     pub platforms: Vec<String>,
     #[serde(default)]
     pub cities: Vec<String>,
@@ -59,8 +62,27 @@ pub async fn create_brief(
     if r.objective.trim().len() < 20 {
         problems.push("Describe the objective in at least 20 characters.");
     }
-    if !domain::tagging::all_categories().contains(&r.category.as_str()) {
+    let keywords = domain::keywords::normalise(&r.keywords);
+    let category = match r
+        .category
+        .as_deref()
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+    {
+        Some(c) => c.to_lowercase(),
+        None => "general".to_string(),
+    };
+    let kw_problems = domain::keywords::problems(&keywords, 0);
+    if keywords.is_empty() && category == "general" {
+        problems.push("Add at least one keyword describing your product, audience or niche.");
+    } else if category != "general"
+        && !domain::tagging::all_categories().contains(&category.as_str())
+    {
         problems.push("Choose a valid category.");
+    }
+    let kw_msg = kw_problems.join(" ");
+    if !kw_msg.is_empty() {
+        problems.push(&kw_msg);
     }
     if r.platforms.is_empty() {
         problems.push("Choose at least one platform.");
@@ -76,14 +98,14 @@ pub async fn create_brief(
     }
     let id = Uuid::now_v7();
     sqlx::query(
-        "INSERT INTO brief (id, owner_profile, title, objective, category, platforms, cities, formats, budget_min, budget_max, exclusions, visibility)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
+        "INSERT INTO brief (id, owner_profile, title, objective, category, platforms, cities, formats, budget_min, budget_max, exclusions, visibility, keywords)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
     )
     .bind(id)
     .bind(ctx.profile_id)
     .bind(r.title.trim())
     .bind(r.objective.trim())
-    .bind(&r.category)
+    .bind(&category)
     .bind(lower(r.platforms))
     .bind(lower(r.cities))
     .bind(lower(r.formats))
@@ -91,6 +113,7 @@ pub async fn create_brief(
     .bind(r.budget_max)
     .bind(r.exclusions.trim())
     .bind(&r.visibility)
+    .bind(&keywords)
     .execute(&st.db)
     .await?;
     brief_json(&st, id).await.map(Json)
@@ -111,9 +134,10 @@ type BriefRow = (
     String,
     String,
     chrono::DateTime<chrono::Utc>,
+    Vec<String>,
 );
 
-const BRIEF_COLS: &str = "id, owner_profile, title, objective, category, platforms, cities, formats, budget_min, budget_max, exclusions, visibility, status, created_at";
+const BRIEF_COLS: &str = "id, owner_profile, title, objective, category, platforms, cities, formats, budget_min, budget_max, exclusions, visibility, status, created_at, keywords";
 
 fn brief_value(b: BriefRow) -> Value {
     let (
@@ -131,10 +155,11 @@ fn brief_value(b: BriefRow) -> Value {
         vis,
         status,
         at,
+        keywords,
     ) = b;
     json!({ "id": id, "owner_profile": owner, "title": title, "objective": objective, "category": category, "platforms": platforms,
             "cities": cities, "formats": formats, "budget_min": bmin, "budget_max": bmax, "exclusions": excl, "visibility": vis,
-            "status": status, "created_at": at })
+            "status": status, "created_at": at, "keywords": keywords })
 }
 
 pub async fn load_brief(st: &AppState, id: Uuid) -> AppResult<BriefRow> {
@@ -276,6 +301,7 @@ pub async fn brief_matches(
     if b.1 != ctx.profile_id {
         return Err(AppError::NotFound);
     }
+    let keywords = b.14.clone();
     let (category, platforms, cities, formats, bmin, bmax, exclusions) = (
         b.4.clone(),
         b.5.clone(),
@@ -303,6 +329,7 @@ pub async fn brief_matches(
             .await?;
     let spec = domain::matching::BriefSpec {
         category: &category,
+        keywords: &keywords,
         cities: &cities,
         platforms: &platforms,
         formats: &formats,
@@ -402,9 +429,9 @@ pub async fn invite(
 
 pub async fn my_invitations(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Json<Value>> {
     ctx.require(&["creator"])?;
-    let rows: Vec<(Uuid, String, String, chrono::DateTime<chrono::Utc>, Uuid, String, String, String, Vec<String>, i64, i64, Option<String>, String, Option<Uuid>)> = sqlx::query_as(
+    let rows: Vec<(Uuid, String, String, chrono::DateTime<chrono::Utc>, Uuid, String, String, String, Vec<String>, i64, i64, Option<String>, String, Option<Uuid>, Vec<String>)> = sqlx::query_as(
         "SELECT i.id, i.status, i.message, i.created_at, b.id, b.title, b.objective, b.category, b.platforms, b.budget_min, b.budget_max,
-                o.legal_name, a.display_name, d.id
+                o.legal_name, a.display_name, d.id, b.keywords
          FROM invitation i JOIN brief b ON b.id = i.brief_id
          JOIN role_profile rp ON rp.id = b.owner_profile JOIN account a ON a.id = rp.account_id
          LEFT JOIN organisation o ON o.owner_profile = b.owner_profile
@@ -415,9 +442,9 @@ pub async fn my_invitations(State(st): State<AppState>, ctx: AuthCtx) -> AppResu
     .fetch_all(&st.db)
     .await?;
     Ok(Json(
-        json!({ "items": rows.into_iter().map(|(id, status, msg, at, bid, title, obj, cat, plats, bmin, bmax, org, owner, deal)| json!({
+        json!({ "items": rows.into_iter().map(|(id, status, msg, at, bid, title, obj, cat, plats, bmin, bmax, org, owner, deal, kws)| json!({
         "id": id, "status": status, "message": msg, "created_at": at, "deal_id": deal,
-        "brief": { "id": bid, "title": title, "objective": obj, "category": cat, "platforms": plats, "budget_min": bmin, "budget_max": bmax },
+        "brief": { "id": bid, "title": title, "objective": obj, "category": cat, "keywords": kws, "platforms": plats, "budget_min": bmin, "budget_max": bmax },
         "from": org.unwrap_or(owner)
     })).collect::<Vec<_>>() }),
     ))

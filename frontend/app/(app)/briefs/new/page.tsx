@@ -6,12 +6,13 @@ import { useToast } from "@/components/providers";
 import { api, ApiError } from "@/lib/api";
 import { Button, Card, Input, PageHeader, Select, Textarea } from "@/components/ui";
 import { ChipPicker, splitList } from "@/components/ui/chips";
+import { BRAND_GUIDE, KeywordInput } from "@/components/features/keyword-input";
 
 export default function NewBrief() {
   const router = useRouter();
   const toast = useToast();
   const meta = useQuery({ queryKey: ["meta"], queryFn: () => api<any>("/meta/categories") });
-  const [f, setF] = useState({ title: "", objective: "", category: "technology", platforms: ["instagram"] as string[], cities: "", formats: [] as string[], budget_min: "", budget_max: "", exclusions: "", visibility: "public" });
+  const [f, setF] = useState({ title: "", objective: "", keywords: [] as string[], platforms: ["instagram"] as string[], cities: "", formats: [] as string[], budget_min: "", budget_max: "", exclusions: "", visibility: "public" });
   const create = useMutation({
     mutationFn: () => api<any>("/briefs", { body: { ...f, cities: splitList(f.cities), budget_min: Math.round(Number(f.budget_min) * 100), budget_max: Math.round(Number(f.budget_max) * 100) } }),
     onSuccess: (b) => { toast("ok", "Brief published"); router.push(`/briefs/${b.id}`); },
@@ -23,8 +24,8 @@ export default function NewBrief() {
       <Card className="max-w-3xl space-y-6 p-6">
         <Input label="Title" name="title" placeholder="Launch reels for our Telugu learning app" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
         <Textarea label="Objective and product" name="objective" placeholder="What should happen, for whom, and why it matters." value={f.objective} onChange={(e) => setF({ ...f, objective: e.target.value })} />
+        <KeywordInput label="Keywords" value={f.keywords} onChange={(keywords) => setF({ ...f, keywords })} guide={BRAND_GUIDE} max={10} testid="brief-keywords" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label="Category" name="category" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} options={(meta.data?.categories ?? ["technology"]).map((c: string) => ({ value: c, label: c[0].toUpperCase() + c.slice(1) }))} />
           <Input label="Target cities" name="cities" placeholder="hyderabad, vijayawada (leave empty for any)" value={f.cities} onChange={(e) => setF({ ...f, cities: e.target.value })} />
         </div>
         <div><div className="mb-2 text-[13px] font-medium text-slate-700">Platforms</div><ChipPicker options={meta.data?.platforms?.filter((p: string) => p !== "other") ?? []} value={f.platforms} onChange={(platforms) => setF({ ...f, platforms })} testid="platform-picker" /></div>
