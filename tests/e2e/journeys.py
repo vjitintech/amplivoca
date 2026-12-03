@@ -1484,6 +1484,30 @@ def t35_claims_live(page, s):
     s.snap("Brand opens the link and records that the post is still up; taking it down early would be recorded and lower the creator's trust score")
 
 
+@journey("T36", "Notification centre: bell with unread count, panel, jump to the right page, mark all read")
+def t36_notifications(page, s):
+    b, kiran, deal = api_agreed(amount=2_000_000)
+    bp, kp = b["pids"]["business"], kiran["pids"]["creator"]
+    mid = api_call(b, "GET", f"/deals/{deal}", profile=bp)["milestones"][0]["id"]
+    api_call(b, "POST", f"/milestones/{mid}/fund", {}, bp)
+    browser_as(page, kiran, "creator")
+    page.goto(f"{WEB}/dashboard")
+    bell = page.locator("[data-testid=notif-bell]:visible")
+    expect(page.locator("[data-testid=notif-count]:visible")).to_be_visible()
+    bell.click()
+    panel = page.get_by_test_id("notif-panel")
+    expect(panel).to_contain_text("has put the payment on hold")
+    s.snap("Creator's bell shows unread updates: invitation, terms agreed, payment held")
+    panel.get_by_test_id("notif-item").filter(has_text="payment on hold").first.click()
+    expect(page).to_have_url(re.compile(f"/deals/{deal}"))
+    s.snap("Tapping a notification opens the right Deal Room")
+    page.goto(f"{WEB}/notifications")
+    expect(page.get_by_test_id("notif-list")).to_contain_text("Terms agreed with")
+    page.get_by_role("button", name="Mark all read").click()
+    expect(page.locator("[data-testid=notif-count]:visible")).to_have_count(0)
+    s.snap("All notifications in one list; 'Mark all read' clears the badge")
+
+
 def main():
     current, outdir = sys.argv[1], Path(sys.argv[2])
     order = lambda t: int(t[1:])

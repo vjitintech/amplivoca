@@ -381,6 +381,15 @@ pub async fn apply(
             AppError::Conflict(_) => AppError::Conflict("You have already applied to this campaign.".into()),
             o => o,
         })?;
+    crate::routes::notifications::send(
+        &st,
+        c.owner_profile,
+        "campaign",
+        &format!("New lead application for “{}”", c.title),
+        "Compare applications and pick a lead.",
+        Some(format!("/campaigns/{id}")),
+    )
+    .await;
     Ok(Json(json!({ "id": aid, "status": "applied" })))
 }
 
@@ -468,6 +477,15 @@ pub async fn select_lead(
     )
     .await?;
     tx.commit().await?;
+    crate::routes::notifications::send(
+        &st,
+        lead,
+        "campaign",
+        &format!("You were selected to run “{}”", c.title),
+        "Agree the terms in the Deal Room to start recruiting.",
+        Some(format!("/deals/{deal}")),
+    )
+    .await;
     Ok(Json(
         json!({ "campaign_id": cid, "status": next, "deal_id": deal }),
     ))
@@ -839,6 +857,15 @@ pub async fn verify_participation(
         )
         .await?;
         tx.commit().await?;
+        crate::routes::notifications::send(
+            &st,
+            participant,
+            "task",
+            &format!("Your submission for “{}” was not accepted", c.title),
+            r.reason.as_deref().unwrap_or(""),
+            Some("/tasks".into()),
+        )
+        .await;
         return Ok(Json(json!({ "id": pid, "status": next })));
     }
     participation_next(&status, "verify")?;
@@ -874,6 +901,15 @@ pub async fn verify_participation(
     )
     .await?;
     tx.commit().await?;
+    crate::routes::notifications::send(
+        &st,
+        participant,
+        "task",
+        &format!("Verified — you've been paid for “{}”", c.title),
+        "Thank you for your honest feedback.",
+        Some("/tasks".into()),
+    )
+    .await;
     Ok(Json(
         json!({ "id": pid, "status": "paid", "incentive_paid": inc }),
     ))

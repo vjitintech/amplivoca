@@ -10,6 +10,7 @@ pub mod identity;
 pub mod invoices;
 pub mod live_posts;
 pub mod media;
+pub mod notifications;
 pub mod ownership;
 pub mod payments;
 pub mod profiles;

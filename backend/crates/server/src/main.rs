@@ -134,6 +134,10 @@ pub fn router(state: AppState) -> Router {
         .route("/participations/{id}/proof", post(routes::proof::upload).get(routes::proof::view))
         .route("/deals/{id}/live-posts", get(routes::live_posts::list).post(routes::live_posts::add))
         .route("/live-posts/{id}/check", post(routes::live_posts::check))
+        .route("/notifications", get(routes::notifications::list))
+        .route("/notifications/unread", get(routes::notifications::unread_count))
+        .route("/notifications/read-all", post(routes::notifications::mark_all_read))
+        .route("/notifications/{id}/read", post(routes::notifications::mark_read))
         // @routes-end
         ;
 

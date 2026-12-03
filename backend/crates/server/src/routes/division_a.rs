@@ -426,6 +426,16 @@ pub async fn invite(
         "invitation.received",
         json!({ "invitation_id": inv, "brief_id": id, "title": b.2 }),
     );
+    let brand = crate::routes::notifications::name_of(&st, ctx.profile_id).await;
+    crate::routes::notifications::send(
+        &st,
+        r.creator_profile,
+        "invitation",
+        &format!("{brand} invited you to “{}”", b.2),
+        "Open Invitations to read the brief and accept or decline.",
+        Some("/invitations".into()),
+    )
+    .await;
     Ok(Json(json!({ "id": inv, "status": "sent" })))
 }
 
@@ -503,6 +513,23 @@ pub async fn respond(
         "invitation.responded",
         json!({ "invitation_id": id, "brief_id": brief, "status": next, "deal_id": deal_id }),
     );
+    let creator = crate::routes::notifications::name_of(&st, ctx.profile_id).await;
+    crate::routes::notifications::send(
+        &st,
+        owner,
+        "invitation",
+        &format!(
+            "{creator} {} your invitation",
+            if r.accept { "accepted" } else { "declined" }
+        ),
+        if r.accept {
+            "A Deal Room is open: agree the offer and milestones there."
+        } else {
+            ""
+        },
+        deal_id.map(|d| format!("/deals/{d}")),
+    )
+    .await;
     Ok(Json(
         json!({ "id": id, "status": next, "deal_id": deal_id }),
     ))

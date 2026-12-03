@@ -356,6 +356,15 @@ pub async fn make_offer(
     tx.commit().await?;
     st.hub
         .publish(id, "offer.created", json!({ "offer_id": oid }));
+    crate::routes::notifications::deal_other(
+        &st,
+        id,
+        ctx.profile_id,
+        "offer",
+        "New offer from {other}",
+        "Review the amount, scope and date in the Deal Room.",
+    )
+    .await;
     deal_view(&st, id, ctx.profile_id).await.map(Json)
 }
 
@@ -395,6 +404,19 @@ pub async fn counter_offer(
         "offer.updated",
         json!({ "offer_id": oid, "status": next }),
     );
+    crate::routes::notifications::deal_other(
+        &st,
+        deal_id,
+        ctx.profile_id,
+        "offer",
+        if next == "countered" {
+            "{other} sent a counter-offer"
+        } else {
+            "{other} declined your offer"
+        },
+        "Open the Deal Room to respond.",
+    )
+    .await;
     deal_view(&st, deal_id, ctx.profile_id).await.map(Json)
 }
 
@@ -419,6 +441,19 @@ pub async fn reject_offer(
         "offer.updated",
         json!({ "offer_id": oid, "status": next }),
     );
+    crate::routes::notifications::deal_other(
+        &st,
+        deal_id,
+        ctx.profile_id,
+        "offer",
+        if next == "countered" {
+            "{other} sent a counter-offer"
+        } else {
+            "{other} declined your offer"
+        },
+        "Open the Deal Room to respond.",
+    )
+    .await;
     deal_view(&st, deal_id, ctx.profile_id).await.map(Json)
 }
 
@@ -491,6 +526,15 @@ pub async fn accept_offer(
         "deal.status_changed",
         json!({ "from": d.status, "to": deal_status, "terms_version": version }),
     );
+    crate::routes::notifications::deal_other(
+        &st,
+        deal_id,
+        ctx.profile_id,
+        "terms",
+        "Terms agreed with {other}",
+        "The milestones are set. The brand funds the first one to start the work.",
+    )
+    .await;
     deal_view(&st, deal_id, ctx.profile_id).await.map(Json)
 }
 

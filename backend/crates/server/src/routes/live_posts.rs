@@ -149,6 +149,15 @@ pub async fn add(
     )
     .await?;
     tx.commit().await?;
+    crate::routes::notifications::deal(
+        &st,
+        deal,
+        true,
+        "live_post",
+        "{other} posted the approved content",
+        &format!("Open the link and confirm it stays up for {days} days."),
+    )
+    .await;
     Ok(Json(posts_json(&st, deal).await?))
 }
 
@@ -216,6 +225,17 @@ pub async fn check(
     )
     .await?;
     tx.commit().await?;
+    if next == "taken_down" {
+        crate::routes::notifications::deal(
+            &st,
+            deal,
+            false,
+            "live_post",
+            "{other} reported your post was taken down early",
+            r.note.trim(),
+        )
+        .await;
+    }
     st.hub.publish(
         deal,
         "live_post.checked",

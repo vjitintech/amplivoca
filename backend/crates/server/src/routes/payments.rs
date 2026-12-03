@@ -298,6 +298,15 @@ pub async fn fund(
     )
     .await?;
     tx.commit().await?;
+    crate::routes::notifications::milestone(
+        &st,
+        mid,
+        false,
+        "payment",
+        "{other} has put the payment on hold",
+        "The money for this milestone is held safely. You can start the work.",
+    )
+    .await;
     st.hub.publish(
         m.deal_id,
         "milestone.status_changed",
@@ -379,6 +388,15 @@ pub async fn submit_evidence(
         set_deal_status(&mut tx, &st, m.deal_id, &d.status, "evidence_submitted").await?;
     }
     tx.commit().await?;
+    crate::routes::notifications::milestone(
+        &st,
+        mid,
+        true,
+        "work",
+        "{other} submitted work for review",
+        "Approve it to release the payment, or raise a dispute within the review window.",
+    )
+    .await;
     st.hub.publish(
         m.deal_id,
         "milestone.status_changed",
@@ -411,6 +429,15 @@ pub async fn approve(
     )
     .await?;
     tx.commit().await?;
+    crate::routes::notifications::milestone(
+        &st,
+        mid,
+        false,
+        "payment",
+        "{other} approved your work — payment released",
+        "See your payout statement under Payouts.",
+    )
+    .await;
     deal_view(&st, m.deal_id, ctx.profile_id).await.map(Json)
 }
 

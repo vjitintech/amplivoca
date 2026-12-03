@@ -108,6 +108,7 @@ pub async fn open_dispute(
     )
     .await?;
     tx.commit().await?;
+    crate::routes::notifications::milestone(&st, mid, false, "dispute", "{other} raised a dispute", "An Amplivoca reviewer will decide using the agreed checklist. Add any evidence in the Deal Room.").await;
     st.hub.publish(
         m.deal_id,
         "milestone.status_changed",
@@ -243,6 +244,17 @@ pub async fn admin_decide(
     )
     .await?;
     tx.commit().await?;
+    for to_owner in [true, false] {
+        crate::routes::notifications::milestone(
+            &st,
+            mid,
+            to_owner,
+            "dispute",
+            &format!("Dispute decided: {}", r.outcome),
+            r.note.trim(),
+        )
+        .await;
+    }
     Ok(Json(
         json!({ "id": id, "status": "resolved", "outcome": r.outcome, "release_bps": share }),
     ))
@@ -268,6 +280,15 @@ pub async fn run_review_expiry(st: &AppState) -> AppResult<usize> {
         )
         .await?;
         tx.commit().await?;
+        crate::routes::notifications::milestone(
+            st,
+            mid,
+            false,
+            "payment",
+            "Payment released automatically",
+            "The review window ended with no dispute, so the payment was released to you.",
+        )
+        .await;
         n += 1;
     }
     Ok(n)

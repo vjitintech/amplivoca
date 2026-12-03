@@ -152,6 +152,15 @@ pub async fn submit(
     )
     .await?;
     tx.commit().await?;
+    crate::routes::notifications::deal(
+        &st,
+        deal,
+        true,
+        "draft",
+        "{other} shared a draft for approval",
+        "Check the ad label and any flagged claims, then approve or ask for changes.",
+    )
+    .await;
     Ok(Json(drafts_json(&st, deal).await?))
 }
 
@@ -223,5 +232,18 @@ pub async fn review(
     )
     .await?;
     tx.commit().await?;
+    crate::routes::notifications::deal(
+        &st,
+        deal,
+        false,
+        "draft",
+        if r.approve {
+            "{other} approved your draft — you can post it"
+        } else {
+            "{other} asked for changes to your draft"
+        },
+        r.note.trim(),
+    )
+    .await;
     Ok(Json(drafts_json(&st, deal).await?))
 }

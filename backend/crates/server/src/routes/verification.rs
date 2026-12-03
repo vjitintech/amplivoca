@@ -324,6 +324,30 @@ pub async fn decide_case(
     )
     .await?;
     tx.commit().await?;
+    let (title, body) = match next.as_str() {
+        "approved" => (
+            "You're verified on Amplivoca",
+            "Your profile now shows the verified badge.".to_string(),
+        ),
+        "needs_info" => (
+            "We need a little more information",
+            r.reason.clone().unwrap_or_default(),
+        ),
+        "rejected" => (
+            "Your verification was not approved",
+            r.reason.clone().unwrap_or_default(),
+        ),
+        _ => ("Your verification status changed", String::new()),
+    };
+    crate::routes::notifications::send(
+        &st,
+        pid,
+        "verification",
+        title,
+        &body,
+        Some("/dashboard".into()),
+    )
+    .await;
     Ok(Json(json!({ "id": id, "status": next.as_str() })))
 }
 

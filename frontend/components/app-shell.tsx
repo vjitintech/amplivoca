@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BadgeCheck, BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Receipt, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
 import { Logo } from "@/components/brand";
+import { NotificationBell } from "@/components/features/notification-bell";
 import { useSession } from "@/components/providers";
 import { activeProfile, api, getSession, Session, setSession } from "@/lib/api";
 import { cx, StatusBadge } from "@/components/ui";
@@ -85,8 +86,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[264px_1fr]">
-      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-white px-4 py-5 lg:flex print:!hidden">
-        <Logo className="px-2" />
+      <aside className="sticky top-0 z-30 hidden h-screen flex-col border-r border-line bg-white px-4 py-5 lg:flex print:!hidden">
+        <div className="flex items-center justify-between"><Logo className="px-2" /><NotificationBell profileId={active?.id} /></div>
         <div className="relative mt-6">
           <button data-testid="role-switcher" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-canvas px-3 py-2.5 text-left transition hover:border-brand-300">
             <Avatar name={session.account.display_name} url={session.account.avatar_url} className="h-9 w-9 text-[14px]" rounded="rounded-xl" />
@@ -126,7 +127,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="min-w-0">
         <header className="glass sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line px-5 lg:hidden print:!hidden">
           <Logo />
-          <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[13px] font-medium text-slate-700">{ROLE_LABEL[role] ?? "Menu"}<ChevronDown className="h-3.5 w-3.5" /></button>
+          <div className="flex items-center gap-2"><NotificationBell profileId={active?.id} align="right" />
+          <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[13px] font-medium text-slate-700">{ROLE_LABEL[role] ?? "Menu"}<ChevronDown className="h-3.5 w-3.5" /></button></div>
         </header>
         {open && (
           <div className="border-b border-line bg-white p-3 lg:hidden animate-rise" data-testid="mobile-roles">
