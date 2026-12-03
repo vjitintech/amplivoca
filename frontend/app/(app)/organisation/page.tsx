@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ImageUpload } from "@/components/features/image-upload";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Building2, CheckCircle2, Clock, Lock } from "lucide-react";
 import { useToast } from "@/components/providers";
@@ -46,6 +47,7 @@ export default function OrganisationPage() {
       <PageHeader title="Organisation" subtitle="Verified businesses can publish briefs and campaigns. We only ask for what is needed for your entity type." />
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card className="space-y-5 p-6">
+          {q.data?.organisation && <ImageUpload kind="logo" name={q.data.organisation.legal_name} url={q.data.organisation.logo_url} label="Official logo" hint="Use your official logo — creators see it next to your briefs and on your brand profile." onDone={() => q.refetch()} />}
           <Input label="Legal name" name="legal_name" value={f.legal_name} onChange={(e) => setF({ ...f, legal_name: e.target.value })} />
           <Select label="What best describes you" name="brand_kind" value={f.brand_kind} onChange={(e) => setF({ ...f, brand_kind: e.target.value })} options={KINDS} />
           <Select label="Legal entity type" name="entity_type" value={f.entity_type} onChange={(e) => setF({ ...f, entity_type: e.target.value })} options={TYPES} />

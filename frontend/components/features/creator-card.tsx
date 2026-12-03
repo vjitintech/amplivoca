@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Avatar } from "./avatar";
 import { BadgeCheck, MapPin } from "lucide-react";
 import { Badge, Card, inr, ProvenanceBadge } from "@/components/ui";
 import { compact, PLATFORM_LABEL } from "@/lib/format";
@@ -9,7 +10,7 @@ export function CreatorCard({ c, footer, aside }: { c: any; footer?: React.React
   return (
     <Card className="group flex h-full flex-col p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]" data-testid="creator-card">
       <div className="flex items-start gap-3.5">
-        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-400 to-coral-400 font-display text-[18px] font-bold text-white">{c.display_name.slice(0, 1)}</div>
+        <Avatar name={c.display_name} url={c.avatar_url} className="h-12 w-12 text-[18px]" testid="creator-avatar" />
         <div className="min-w-0 flex-1">
           <Link href={`/creators/${c.profile_id}`} className="flex items-center gap-1.5 font-display text-[16.5px] font-semibold hover:text-brand-700">
             <span className="truncate">{c.display_name}</span>

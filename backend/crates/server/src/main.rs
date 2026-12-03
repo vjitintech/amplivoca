@@ -100,6 +100,9 @@ pub fn router(state: AppState) -> Router {
         .route("/campaigns/{id}/report", get(routes::division_b::report))
         .route("/campaigns/{id}/close", post(routes::division_b::close))
         .route("/dashboard", get(routes::dashboard::dashboard))
+        .route("/media/avatar", post(routes::media::upload_avatar))
+        .route("/media/logo", post(routes::media::upload_logo))
+        .route("/media/{id}", get(routes::media::get_media))
         // @routes-end
         ;
 

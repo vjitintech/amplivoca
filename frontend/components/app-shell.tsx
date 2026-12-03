@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Avatar } from "@/components/features/avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BarChart3, Briefcase, ChevronDown, Handshake, Inbox, LayoutDashboard, LogOut, Megaphone, Search, Shield, Sparkles, UserCircle2, Users, ClipboardList } from "lucide-react";
@@ -82,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Logo className="px-2" />
         <div className="relative mt-6">
           <button data-testid="role-switcher" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-canvas px-3 py-2.5 text-left transition hover:border-brand-300">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-coral-500 font-display text-[14px] font-bold text-white">{session.account.display_name.slice(0, 1).toUpperCase()}</span>
+            <Avatar name={session.account.display_name} url={session.account.avatar_url} className="h-9 w-9 text-[14px]" rounded="rounded-xl" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] font-semibold">{session.account.display_name}</span>
               <span className="block text-[12px] text-muted">{ROLE_LABEL[role] ?? "No role yet"}</span>

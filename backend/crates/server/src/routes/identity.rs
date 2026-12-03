@@ -208,8 +208,8 @@ pub async fn refresh(
 }
 
 pub async fn me_json(st: &AppState, account: Uuid) -> AppResult<Value> {
-    let (phone, name): (String, String) =
-        sqlx::query_as("SELECT phone, display_name FROM account WHERE id = $1")
+    let (phone, name, avatar): (String, String, Option<Uuid>) =
+        sqlx::query_as("SELECT phone, display_name, avatar_media FROM account WHERE id = $1")
             .bind(account)
             .fetch_one(&st.db)
             .await?;
@@ -220,7 +220,7 @@ pub async fn me_json(st: &AppState, account: Uuid) -> AppResult<Value> {
     .fetch_all(&st.db)
     .await?;
     Ok(json!({
-        "account": { "id": account, "phone": phone, "display_name": name },
+        "account": { "id": account, "phone": phone, "display_name": name, "avatar_url": crate::routes::media::url(avatar) },
         "profiles": profiles.into_iter().map(|(id, role, v)| json!({"id": id, "role": role, "verification_status": v})).collect::<Vec<_>>()
     }))
 }

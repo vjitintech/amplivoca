@@ -1,10 +1,11 @@
 "use client";
 import { KeywordInput, CREATOR_GUIDE } from "@/components/features/keyword-input";
+import { ImageUpload } from "@/components/features/image-upload";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useSession, useToast } from "@/components/providers";
-import { activeProfile, api, ApiError } from "@/lib/api";
+import { activeProfile, api, ApiError, getSession, setSession } from "@/lib/api";
 import { Badge, Button, Card, EmptyState, Input, PageHeader, ProvenanceBadge, Select, Skeleton, Textarea, StatusBadge } from "@/components/ui";
 import { ChipPicker, splitList } from "@/components/ui/chips";
 import { compact, PLATFORM_LABEL } from "@/lib/format";
@@ -21,6 +22,7 @@ export default function ProfilePage() {
 }
 
 function CreatorProfile() {
+  const { session } = useSession();
   const qc = useQueryClient();
   const toast = useToast();
   const meta = useQuery({ queryKey: ["meta"], queryFn: () => api<Meta>("/meta/categories") });
@@ -53,6 +55,7 @@ function CreatorProfile() {
       <PageHeader title="Creator profile" subtitle="Describe your influence in your own words. Brands see what's verified and what's self-declared." actions={exists ? <><StatusBadge status={me.data.verification_status} /><RequestReview /></> : undefined} />
       <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <Card className="space-y-6 p-6">
+          <ImageUpload kind="avatar" name={session?.account.display_name ?? "You"} url={session?.account.avatar_url} label="Profile photo" hint="A clear photo of your face builds trust — brands see it on your card and profile." onDone={(url) => { const s = getSession(); if (s) setSession({ ...s, account: { ...s.account, avatar_url: url } }); }} />
           <div>
             <Textarea label="About you and your content" name="bio" rows={4} placeholder="e.g. I review budget smartphones and teach coding basics in Telugu for college students in Hyderabad." value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />
           </div>

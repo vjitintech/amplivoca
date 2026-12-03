@@ -149,8 +149,8 @@ async fn open_case(
 pub async fn my_org(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Json<Value>> {
     ctx.require(&["business"])?;
     #[allow(clippy::type_complexity)]
-    let org: Option<(Uuid, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, String)> = sqlx::query_as(
-        "SELECT id, legal_name, entity_type, cin, pan, gstin, udyam, dpiit, brand_kind FROM organisation WHERE owner_profile = $1",
+    let org: Option<(Uuid, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, String, Option<Uuid>)> = sqlx::query_as(
+        "SELECT id, legal_name, entity_type, cin, pan, gstin, udyam, dpiit, brand_kind, logo_media FROM organisation WHERE owner_profile = $1",
     )
     .bind(ctx.profile_id)
     .fetch_optional(&st.db)
@@ -161,7 +161,7 @@ pub async fn my_org(State(st): State<AppState>, ctx: AuthCtx) -> AppResult<Json<
             .fetch_optional(&st.db)
             .await?;
     Ok(Json(json!({
-        "organisation": org.map(|(id, n, t, c, p, g, u, d, k)| json!({ "id": id, "legal_name": n, "entity_type": t, "cin": c, "pan": p, "gstin": g, "udyam": u, "dpiit": d, "brand_kind": k })),
+        "organisation": org.map(|(id, n, t, c, p, g, u, d, k, logo)| json!({ "logo_url": crate::routes::media::url(logo), "id": id, "legal_name": n, "entity_type": t, "cin": c, "pan": p, "gstin": g, "udyam": u, "dpiit": d, "brand_kind": k })),
         "verification": case.map(|(s, r)| json!({ "status": s, "reason": r })),
         "profile_status": ctx.verification,
     })))

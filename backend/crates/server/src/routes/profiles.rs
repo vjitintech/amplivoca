@@ -113,10 +113,10 @@ pub async fn put_creator(
 }
 
 pub async fn creator_json(st: &AppState, profile: Uuid) -> AppResult<Value> {
-    let row: Option<(String, String, Vec<String>, Vec<String>, Option<String>, Option<String>, Vec<String>, Option<i64>, Option<i64>, bool, Option<f64>, String)> =
+    let row: Option<(String, String, Vec<String>, Vec<String>, Option<String>, Option<String>, Vec<String>, Option<i64>, Option<i64>, bool, Option<f64>, String, Option<Uuid>)> =
         sqlx::query_as(
             "SELECT a.display_name, c.bio, c.tags, c.languages, c.city, c.state, c.formats, c.rate_min, c.rate_max, c.available,
-                    c.engagement_rate::float8, rp.verification_status
+                    c.engagement_rate::float8, rp.verification_status, a.avatar_media
              FROM creator_profile c JOIN role_profile rp ON rp.id = c.profile_id JOIN account a ON a.id = rp.account_id
              WHERE c.profile_id = $1",
         )
@@ -136,6 +136,7 @@ pub async fn creator_json(st: &AppState, profile: Uuid) -> AppResult<Value> {
         available,
         er,
         vstatus,
+        avatar,
     )) = row
     else {
         return Err(AppError::NotFound);
@@ -152,7 +153,7 @@ pub async fn creator_json(st: &AppState, profile: Uuid) -> AppResult<Value> {
             .fetch_one(&st.db)
             .await?;
     Ok(json!({
-        "profile_id": profile, "display_name": name, "bio": bio, "tags": tags, "languages": languages, "city": city, "state": state,
+        "profile_id": profile, "display_name": name, "avatar_url": crate::routes::media::url(avatar), "bio": bio, "tags": tags, "languages": languages, "city": city, "state": state,
         "formats": formats, "rate_min": rmin, "rate_max": rmax, "available": available, "engagement_rate": er,
         "verification_status": vstatus,
         "rating": { "average": rating.0, "count": rating.1 },

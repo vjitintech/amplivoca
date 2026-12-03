@@ -5,7 +5,7 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:80
 export type Session = {
   access_token: string;
   refresh_token: string;
-  account: { id: string; phone: string; display_name: string };
+  account: { id: string; phone: string; display_name: string; avatar_url?: string | null };
   profiles: { id: string; role: string; verification_status: string }[];
   active_profile?: string;
 };

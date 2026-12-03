@@ -1,4 +1,5 @@
 """UI journeys per task, run with Playwright (headless Chrome). Prints one JSON line of results."""
+import re
 import json, sys, time, traceback, uuid
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -956,6 +957,47 @@ def t20_keywords(page, s):
     page.get_by_label("Search").fill("millet")
     expect(page.get_by_test_id("creator-card").filter(has_text=f"Lakshmi {tag}")).to_be_visible()
     s.snap("Brands search creators by keyword")
+
+
+# ---------------- T21 ----------------
+@journey("T21", "Creator uploads a profile photo; brand uploads its official logo; photos show on cards and profiles")
+def t21_media(page, s):
+    import io
+    from PIL import Image, ImageDraw
+    def picture(path, fg, bg, text):
+        im = Image.new("RGB", (900, 900), bg)
+        d = ImageDraw.Draw(im)
+        d.ellipse((250, 150, 650, 550), fill=fg)
+        d.rectangle((180, 560, 720, 900), fill=fg)
+        d.text((40, 40), text, fill=(255, 255, 255))
+        im.save(path, "PNG")
+        return path
+    tag = uuid.uuid4().hex[:4]
+    cr = api_creator(f"Pooja {tag}", "Budget travel vlogs across South India.", ["budget travel", "south india road trips"], "hyderabad", [("instagram", 61_000)])
+    browser_as(page, cr, "creator")
+    page.goto(f"{WEB}/profile")
+    expect(page.get_by_test_id("avatar-upload")).to_contain_text("Profile photo")
+    page.get_by_label("Profile photo").set_input_files(picture("/tmp/pooja.png", (250, 180, 140), (91, 75, 255), "photo"))
+    expect(page.get_by_text("Profile photo updated")).to_be_visible()
+    expect(page.get_by_test_id("avatar-preview")).to_have_attribute("src", re.compile(r"/media/"))
+    s.snap("Creator uploads a profile photo (resized in the browser before upload)")
+    b = api_business(f"Neha {tag}", "Millet Bites Foods")
+    browser_as(page, b, "business")
+    page.goto(f"{WEB}/organisation")
+    page.get_by_label("Official logo").set_input_files(picture("/tmp/logo.png", (249, 115, 98), (255, 255, 255), "LOGO"))
+    expect(page.get_by_text("Logo updated")).to_be_visible()
+    expect(page.get_by_test_id("logo-preview")).to_have_attribute("src", re.compile(r"/media/"))
+    s.snap("Brand uploads its official logo")
+    page.goto(f"{WEB}/creators")
+    page.get_by_label("Search").fill(f"Pooja {tag}")
+    card = page.get_by_test_id("creator-card").filter(has_text=f"Pooja {tag}").first
+    expect(card.get_by_test_id("creator-avatar")).to_have_attribute("src", re.compile(r"/media/"))
+    s.snap("Creator card in discovery shows the real photo")
+    card.get_by_role("link", name=f"Pooja {tag}").click()
+    img = page.get_by_test_id("profile-avatar")
+    expect(img).to_have_attribute("src", re.compile(r"/media/"))
+    assert page.evaluate("() => document.querySelector('[data-testid=profile-avatar]').naturalWidth") > 0
+    s.snap("Creator profile header with photo")
 
 
 def main():

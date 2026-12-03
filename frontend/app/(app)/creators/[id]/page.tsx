@@ -1,5 +1,6 @@
 "use client";
 import { use } from "react";
+import { Avatar } from "@/components/features/avatar";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, MapPin, Star } from "lucide-react";
 import { api } from "@/lib/api";
@@ -19,7 +20,7 @@ export default function CreatorView({ params }: { params: Promise<{ id: string }
         <div className="h-28 bg-gradient-to-r from-brand-700 via-brand-500 to-coral-400" />
         <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 px-6 pb-6">
           <div className="flex items-start gap-4">
-            <div className="grid h-20 w-20 place-items-center rounded-3xl border-4 border-white bg-gradient-to-br from-brand-600 to-coral-500 font-display text-[30px] font-bold text-white shadow-lg">{c.display_name[0]}</div>
+            <Avatar name={c.display_name} url={c.avatar_url} className="h-20 w-20 border-4 border-white text-[30px] shadow-lg" rounded="rounded-3xl" testid="profile-avatar" />
             <div className="pt-11">
               <h1 className="flex items-center gap-2 font-display text-[26px] font-bold">{c.display_name}{c.verification_status === "approved" && <BadgeCheck className="h-6 w-6 text-brand-600" />}</h1>
               <div className="flex items-center gap-3 text-[13.5px] capitalize text-muted">{c.city && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{c.city}{c.state && `, ${c.state}`}</span>}<span>{c.languages.join(" · ")}</span></div>

@@ -5,6 +5,7 @@ pub mod division_a;
 pub mod division_b;
 pub mod health;
 pub mod identity;
+pub mod media;
 pub mod payments;
 pub mod profiles;
 pub mod reputation;
